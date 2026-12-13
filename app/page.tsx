@@ -4,14 +4,14 @@ import { Guides } from "@/components/guides";
 import { Icon } from "@/components/icon";
 import { Lead, PostList } from "@/components/post-list";
 import { getSiteConfig } from "@/config/site.config";
-import { isDailyPost, listPosts } from "@/modules/blog";
+import { isDailyPost, isOriginal, listPosts } from "@/modules/blog";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const posts = await listPosts();
   const latest = posts.find(isDailyPost);
-  const originals = posts.filter((post) => !isDailyPost(post));
+  const originals = posts.filter(isOriginal);
   return (
     <>
       <SiteHeader site={getSiteConfig()} />

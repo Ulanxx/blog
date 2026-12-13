@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 
 import { SiteHeader } from "@/components/site-header";
 import { getSiteConfig } from "@/config/site.config";
-import { isDailyPost, listPosts } from "@/modules/blog";
+import { isDailyPost, isOriginal, listPosts } from "@/modules/blog";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -55,7 +55,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   );
 
   const daily = isDailyPost(post);
-  const siblings = posts.filter((item) => isDailyPost(item) === daily);
+  const siblings = posts.filter((item) => isDailyPost(item) === daily && isOriginal(item) === isOriginal(post));
   const index = siblings.indexOf(post);
   const newer = siblings[index - 1];
   const older = siblings[index + 1];

@@ -43,6 +43,10 @@ export async function listPosts(): Promise<Post[]> {
   return sortPostsByDateDesc(filterPublishedPosts(valid));
 }
 
+export function isOriginal(post: Post): boolean {
+  return !isDailyPost(post) && !post.tags.some((tag) => ["历史归档", "关于", "入门文档"].includes(tag));
+}
+
 export function isDailyPost(post: Post): boolean {
   return post.tags.includes("AI 每日精选");
 }

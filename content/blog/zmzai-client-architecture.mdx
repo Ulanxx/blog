@@ -1,10 +1,12 @@
 ---
 title: "zmzai 客户端架构：云端 Agent 如何安全地操作你的本机"
 date: 2026-08-25
-summary: "从反向隧道、HMAC+ECDSA 握手、用户路由、审批审计到 relay/agent 打通——拆解 zmzai-client / zmzai-bridge / bridge-protocol 三件套的完整设计。"
-tags: ["客户端架构", "技术方案"]
+summary: 2026 年 8 月的 Client 与 Bridge 设计记录。当前桌面编程工作台请参阅 ZMZAI Code 实践指南。
+tags: [历史归档]
 draft: false
 ---
+
+> **历史归档 · 2026-12-13**　以下内容保留发表时的背景。当前请阅读[ZMZAI Code 首次修改指南](/blog/code-first-diff)。
 
 > 日期：2026-08-25
 > 范围：`zmzai-client`（Electron 桌面）+ `zmzai-bridge`（云端桥接服务）+ `@zmzai/bridge-protocol`（协议契约包），以及 `zmzai-relay` / `zmzai-agent` 的接入层

@@ -10,6 +10,8 @@ export function titleOf(post: Post) {
 const covers: Record<string, string> = {
   "zmzai-client-architecture": "client",
   "zmzai-agent-architecture": "agent",
+  "code-first-diff": "client",
+  "daily-pipeline": "host",
   "hello-muzhi": "about",
   "ai-for-beginners-01": "terminal",
   "why-self-hosted": "host",

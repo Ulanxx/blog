@@ -1,3 +1,4 @@
+import { describeGuide, guides, readChapter } from "@/content/guides";
 import Link from "next/link";
 import { isValidObjectId } from "mongoose";
 import { notFound } from "next/navigation";
@@ -55,9 +56,12 @@ export default async function LearnPage({
   const site = getSiteConfig();
   const isDocument = course.contentType === "document";
 
+  const id = String(course._id);
+  const guide = guides[id];
+  const info = describeGuide(id, course);
   const chapters = isDocument
     ? sortChapters(await CourseChapterModel.find({ courseId: course._id }).lean())
-        .map(({ _id, title, body }) => ({ chapterId: _id.toString(), title, body }))
+        .map((row) => ({ chapterId: row._id.toString(), ...readChapter(id, row) }))
     : [];
 
   return (
@@ -80,15 +84,20 @@ export default async function LearnPage({
         >
           <article>
             <p className="font-mono text-xs text-[var(--accent-readable)]">
-              {series?.title ?? "课程"}
+              {guide ? "实践文档" : series?.title ?? "课程"}
             </p>
             <h1 className="mt-3 text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">
-              {course.title}
+              {info.title}
             </h1>
             <p className="mt-4 max-w-3xl leading-7 text-[var(--color-muted)]">
-              {course.summary}
+              {info.summary}
             </p>
 
+            {guide && (
+              <p className="mt-3 text-sm leading-6 text-[var(--color-muted)]">
+                内容核对于 {guide.reviewed} · {guide.version}
+              </p>
+            )}
             <div className="mt-9">
               {isDocument ? (
                 <DocumentReader
@@ -100,7 +109,7 @@ export default async function LearnPage({
                 <VideoPlayer
                   assetId={asset._id.toString()}
                   courseId={course._id.toString()}
-                  title={course.title}
+                  title={info.title}
                 />
               ) : (
                 <div className="surface p-8">

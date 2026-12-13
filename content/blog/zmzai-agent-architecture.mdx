@@ -1,14 +1,16 @@
 ---
 title: "zmzai-agent 技术方案：一个 PI 驱动的云端多租户 Coding Agent 框架"
 date: 2026-08-14
-summary: "从分层架构、ReAct 循环、权限闸口、事件溯源到运行恢复——拆解一个生产级 coding agent 框架的完整设计。文末有配套的动手课程。"
-tags: ["Agent 框架", "技术方案"]
+summary: 旧版 PI 框架的设计记录，项目已归档。当前 WorkOS 使用 DeepSeek Harness。
+tags: [历史归档]
 draft: false
 ---
 
+> **历史归档 · 2026-12-13**　以下内容保留发表时的背景。当前请阅读[WorkOS 任务恢复实践](/blog/agent-resume)。
+
 > 日期：2026-08-14
 > 范围：`zmzai-agent/packages/agent-framework`（核心框架包）+ `zmzai-agent/lib`（产品接入层）
-> 定位：本文是 zmzai-agent 当前架构的完整技术说明，可作为课程/博客素材。所有设计决策均标注了真实源码位置。
+> 定位：本文记录当时的 zmzai-agent 架构。所有设计决策均标注了真实源码位置。
 > 更新：2026-08-25 —— 新增 §6.6 本机工具（local tools）与执行边界说明；对应 client/bridge/protocol/relay 的打通（见 §10.3）。
 > 更新：2026-08-27 —— P0 工具面补齐收官：新增 §4.4 生命周期钩子、§6.7 git 工具集、§6.8 websearch 与 apply_patch、§6.9 交互式终端、§6.10 MCP 三传输客户端；§12 短板清单同步核销。
 

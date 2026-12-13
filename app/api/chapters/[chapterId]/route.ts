@@ -1,3 +1,4 @@
+import { readChapter } from "@/content/guides";
 import { NextResponse, type NextRequest } from "next/server";
 import { isValidObjectId } from "mongoose";
 
@@ -33,9 +34,8 @@ export async function GET(
     {
       chapterId: chapter._id.toString(),
       courseId: chapter.courseId.toString(),
-      title: chapter.title,
+      ...readChapter(String(chapter.courseId), chapter),
       position: chapter.position,
-      body: chapter.body,
       isPreview: chapter.isPreview,
     },
     {

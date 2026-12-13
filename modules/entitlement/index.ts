@@ -15,8 +15,16 @@ export const publicAccessLevel = z.enum(accessLevels)
   .transform(() => "public" as const);
 
 // 已发布的历史课程不受 accessLevel 和 isPreview 限制。
-export const publicCourseFilter = { status: "published" } as const;
+const retiredDemos = [
+  "6a72e049a728ecc479721484",
+  "6a72e04aa728ecc479721485",
+  "6a72e04aa728ecc479721486",
+];
+export const publicCourseFilter = {
+  status: "published" as const,
+  $nor: [{ _id: { $in: retiredDemos } }],
+};
 
-export function canAccessCourse(course: { status: PublishStatus }): boolean {
-  return course.status === publicCourseFilter.status;
+export function canAccessCourse(course: { status: PublishStatus; _id?: unknown }): boolean {
+  return course.status === publicCourseFilter.status && !retiredDemos.includes(String(course._id));
 }
