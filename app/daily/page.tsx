@@ -1,21 +1,36 @@
-import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { Icon } from "@/components/icon";
+import { titleOf } from "@/components/post-list";
 import { getSiteConfig } from "@/config/site.config";
 import { isDailyPost, listPosts } from "@/modules/blog";
-import { PostList } from "@/components/post-list";
 
-export const metadata: Metadata = { title: "AI 每日精选" };
+export const metadata = { title: "AI 每日精选" };
 
 export default async function DailyPage() {
   const posts = (await listPosts()).filter(isDailyPost);
   return (
     <>
       <SiteHeader site={getSiteConfig()} />
-      <main className="page-shell py-16 lg:py-20">
-        <p className="eyebrow text-[var(--color-muted)]">Daily · 往期导读</p>
-        <h1 className="headline mt-6 text-[clamp(2.5rem,8vw,7rem)]">AI 每日精选</h1>
-        <p className="mt-6 text-lg">从工程博客、研究论文和开发者讨论中挑选原文，附上中文导读和实践建议。</p>
-        <PostList posts={posts} />
+      <main className="page-shell">
+        <div className="index-heading daily-intro">
+          <div>
+            <span className="kicker">Daily digest</span>
+            <h1>AI 每日精选</h1>
+            <p>精选 AI 工程博客、研究论文和开发者讨论，附中文导读与原文链接。</p>
+            <a href="/feed.xml" className="return"><Icon name="rss" size={16}/>订阅全站 RSS</a>
+          </div>
+          <Image src="/covers/daily.webp" width={360} height={240} alt="" unoptimized />
+        </div>
+        {posts.length === 0 && <p className="blank">暂无精选</p>}
+        {posts.map((post) => (
+          <Link className="issue" key={post.slug} href={"/blog/" + post.slug}>
+            <time dateTime={post.date}>{post.date}</time>
+            <div><h2>{titleOf(post)}</h2><p>{post.summary}</p></div>
+            <Icon name="arrow" size={22}/>
+          </Link>
+        ))}
       </main>
     </>
   );

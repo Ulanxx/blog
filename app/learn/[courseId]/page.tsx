@@ -63,12 +63,12 @@ export default async function LearnPage({
   return (
     <>
       <SiteHeader site={site} />
-      <main className="page-shell py-12">
+      <main className="page-shell learn py-12">
         <Link
-          className="focus-ring rounded-md text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+          className="return"
           href="/docs"
         >
-          返回文档
+          ← 返回文档
         </Link>
 
         <div

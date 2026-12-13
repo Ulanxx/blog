@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Icon } from "@/components/icon";
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
 
@@ -44,7 +46,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang={site.locale} className={mono.variable}>
-      <body>{children}</body>
+      <body id="top">
+        {children}
+        <footer className="page-shell bottom">
+          <span>© {new Date().getFullYear()} ZMZAI Blog · Ulanxx</span>
+          <span>全部内容永久免费，无需登录。</span>
+          <Link href="/feed.xml"><Icon name="rss" size={15} />订阅 RSS</Link>
+        </footer>
+      </body>
     </html>
   );
 }

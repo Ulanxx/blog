@@ -30,3 +30,4 @@ NNNN-short-title.md
 11. [运营失败队列与告警边界](0011-operational-failure-and-alerting-boundary.md)（Accepted）；
 12. [文档型课程的内容模型与付费墙边界](0012-document-course-content-type.md)（Accepted）。
 13. [牧之永久免费开放](0013-open-learning.md)（Accepted）。
+14. [博客与文档的公开搜索](0014-blog-library.md)（Accepted）。

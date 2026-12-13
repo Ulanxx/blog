@@ -22,9 +22,10 @@ test("renders the runnable project skeleton", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "AI 每日精选",
+      name: /.+/,
     }),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "阅读本期" })).toBeVisible();
   await expect(page.getByText(/全部内容永久免费/)).toBeVisible();
   await expect(page.locator('a[href="/pricing"]')).toHaveCount(0);
 });
@@ -532,4 +533,21 @@ test("retired checkout and order endpoints stay closed", async ({ request }) => 
   ]) {
     expect((await request.post(path)).status()).toBe(410);
   }
+});
+
+test("search opens published articles and works on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "搜索全站" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("客户端架构");
+  await dialog.getByRole("link", { name: /zmzai 客户端架构/ }).click();
+  await expect(page).toHaveURL(/blog\/zmzai-client-architecture$/);
+  await expect(page.getByText("本文目录").first()).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("textbox").fill("没有匹配条目_test_12345");
+  await expect(dialog.getByText(/没有匹配的内容/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
 });

@@ -1,52 +1,58 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Post } from "@/modules/blog/frontmatter";
+import { Icon } from "./icon";
+
+export function titleOf(post: Post) {
+  return post.title.replace(/^AI 每日精选\s*\d*\s*[·|｜：:]\s*/, "");
+}
+
+const covers: Record<string, string> = {
+  "zmzai-client-architecture": "client",
+  "zmzai-agent-architecture": "agent",
+  "hello-muzhi": "about",
+  "ai-for-beginners-01": "terminal",
+  "why-self-hosted": "host",
+};
 
 export function PostList({ posts }: { posts: Post[] }) {
+  if (!posts.length) return <p className="blank">暂无文章</p>;
   return (
-    <>
-        {posts.length === 0 ? (
-          <p className="mt-16 border-t border-[var(--color-line)] pt-8 text-lg text-[var(--color-muted)]">
-            还没有发布文章。
-          </p>
-        ) : (
-          <ol className="mt-16">
-            {posts.map((post, index) => (
-              <li key={post.slug}>
-                <Link
-                  className="focus-ring group grid gap-4 border-t border-[var(--color-line)] py-8 transition-colors hover:bg-[var(--color-surface)] sm:grid-cols-[4rem_1fr_auto] sm:items-baseline sm:gap-8"
-                  href={`/blog/${post.slug}`}
-                >
-                  <span className="font-mono text-2xl font-black text-[var(--color-muted)] tabular-nums">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span>
-                    <span className="block text-2xl font-bold tracking-[-0.02em] group-hover:underline sm:text-3xl">
-                      {post.title}
-                    </span>
-                    <span className="mt-3 block max-w-[42rem] leading-7 text-[var(--color-muted)]">
-                      {post.summary}
-                    </span>
-                    {post.tags.length > 0 ? (
-                      <span className="mt-3 flex flex-wrap gap-2">
-                        {post.tags.map((tag) => (
-                          <span
-                            className="eyebrow bg-[var(--color-surface-strong)] px-2 py-1"
-                            key={tag}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </span>
-                    ) : null}
-                  </span>
-                  <time className="eyebrow whitespace-nowrap text-[var(--color-muted)]">
-                    {post.date}
-                  </time>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
-    </>
+    <div className="post-grid">
+      {posts.map((post) => (
+        <Link key={post.slug} href={"/blog/" + post.slug} className="story">
+          <div className="art">
+            <Image src={"/covers/" + (covers[post.slug] ?? (post.tags.includes("入门") ? "client" : "agent")) + ".webp"}
+              alt="" width={850} height={475} unoptimized />
+          </div>
+          <div className="byline"><b>{post.tags[0] ?? "博客"}</b><time>{post.date}</time></div>
+          <h3>{post.title}</h3>
+          <p>{post.summary}</p>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function Lead({ post }: { post: Post }) {
+  const href = "/blog/" + post.slug;
+  return (
+    <section className="lead">
+      <div className="lead-text">
+        <div className="byline">
+          <Link href="/daily"><Icon name="paper" size={19}/>AI 每日精选</Link>
+          <time dateTime={post.date}>{post.date.replaceAll("-", " / ")}</time>
+        </div>
+        <h1><Link href={href}>{titleOf(post)}</Link></h1>
+        <p>{post.summary}</p>
+        <div className="lead-actions">
+          <Link className="primary" href={href}>阅读本期<Icon name="arrow"/></Link>
+          <Link className="more" href="/daily">往期精选</Link>
+        </div>
+      </div>
+      <Link href={href} aria-label={"阅读：" + titleOf(post)} className="art" tabIndex={-1}>
+        <Image src="/covers/daily.webp" alt="正在读报的机器人" width={1250} height={834} unoptimized priority />
+      </Link>
+    </section>
   );
 }

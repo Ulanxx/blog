@@ -20,6 +20,7 @@ Direct runtime dependencies:
 | `qrcode.react` | ISC |
 | `react` | MIT |
 | `react-dom` | MIT |
+| `react-markdown` | MIT |
 | `remark-frontmatter` | MIT |
 | `remark-gfm` | MIT |
 | `zod` | MIT |
