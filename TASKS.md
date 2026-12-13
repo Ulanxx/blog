@@ -89,6 +89,8 @@
 
 ## Phase 6：公开发布
 
+- DONE：共享模型固定使用 npm 的 `@zmzai/db@0.1.0`，同步 npm 和 pnpm 锁文件。
+
 - DONE：全新环境 15 分钟安装测试；
 - DONE：虚构 Demo 数据、截图和演示课程；
 - DONE：部署、Provider、升级、备份和回滚文档；
