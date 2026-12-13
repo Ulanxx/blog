@@ -1,3 +1,4 @@
+import { sourcesFromMarkdown } from "./bookmarks";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
@@ -44,7 +45,7 @@ export async function listPosts(): Promise<Post[]> {
 }
 
 export function isOriginal(post: Post): boolean {
-  return !isDailyPost(post) && !post.tags.some((tag) => ["历史归档", "关于", "入门文档"].includes(tag));
+  return !isDailyPost(post) && !post.tags.some((tag) => ["关于", "入门文档"].includes(tag));
 }
 
 export function isDailyPost(post: Post): boolean {
@@ -55,4 +56,10 @@ export function isDailyPost(post: Post): boolean {
 export async function listRecentPosts(count: number): Promise<Post[]> {
   const posts = await listPosts();
   return posts.slice(0, count);
+}
+
+export async function dailySources(post: Post) {
+  if (!isDailyPost(post)) return [];
+  const source = await fs.readFile(path.join(BLOG_CONTENT_DIR, post.slug + ".mdx"), "utf8");
+  return sourcesFromMarkdown(matter(source).content);
 }

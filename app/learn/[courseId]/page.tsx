@@ -1,3 +1,4 @@
+import { BookmarkButton } from "@/components/bookmarks";
 import { describeGuide, guides, readChapter } from "@/content/guides";
 import Link from "next/link";
 import { isValidObjectId } from "mongoose";
@@ -98,6 +99,9 @@ export default async function LearnPage({
                 内容核对于 {guide.reviewed} · {guide.version}
               </p>
             )}
+            <div className="mt-4">
+              <BookmarkButton item={{ href: "/learn/" + id, title: info.title, category: "实践文档" }} />
+            </div>
             <div className="mt-9">
               {isDocument ? (
                 <DocumentReader

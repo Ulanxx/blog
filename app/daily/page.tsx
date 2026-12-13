@@ -19,6 +19,7 @@ export default async function DailyPage() {
             <span className="kicker">Daily digest</span>
             <h1>AI 每日精选</h1>
             <p>精选 AI 工程博客、研究论文和开发者讨论，附中文导读与原文链接。</p>
+            <Link href="/bookmarks" className="return mr-6"><Icon name="bookmark" size={16}/>按主题浏览原文</Link>
             <a href="/feed.xml" className="return"><Icon name="rss" size={16}/>订阅全站 RSS</a>
           </div>
           <Image src="/covers/daily.webp" width={360} height={240} alt="" unoptimized />

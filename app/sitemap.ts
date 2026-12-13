@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: base, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/blog`, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/daily`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${base}/bookmarks`, changeFrequency: "daily", priority: 0.8 },
     { url: `${base}/docs`, changeFrequency: "weekly", priority: 0.8 },
   ];
 

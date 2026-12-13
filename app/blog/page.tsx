@@ -19,7 +19,7 @@ export default async function BlogIndexPage() {
         </div>
         <PostList posts={posts.filter(isOriginal)} />
         <section className="shelf">
-          <div className="section-heading"><h2>关于与历史归档</h2></div>
+          <div className="section-heading"><h2>入门与关于</h2></div>
           {posts.filter((p) => !isOriginal(p)).map((p) => (
             <Link className="guide" href={"/blog/" + p.slug} key={p.slug}>
               <span>↗</span><div><h3>{p.title}</h3><p>{p.tags[0]} · {p.date}</p></div>

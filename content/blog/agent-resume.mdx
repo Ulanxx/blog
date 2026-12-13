@@ -38,7 +38,7 @@ console.log("先查记录", checked.length);
 
 ## 从旧版 Agent 到 WorkOS
 
-[旧架构记录](/blog/zmzai-agent-architecture) 讲过 PI 驱动的执行循环。现在 [WorkOS](https://workos.zmzai.cloud) 把对话、执行、研究和自动化交给 Agent 服务，由它调度 DeepSeek Harness。网页负责让你查看任务和整理笔记。
+早期的 Agent 用 PI 驱动执行循环。现在 [WorkOS](https://workos.zmzai.cloud) 把对话、执行、研究和自动化交给 Agent 服务，由它调度 DeepSeek Harness。网页负责让你查看任务和整理笔记。
 
 这次变化里最容易被忽略的是旧会话的处理。保存下来的文本能帮助模型理解上次讨论到了哪里。旧的工具调用不会随着这段文本自动再跑一遍。已经落盘的结果也可能比最后一条消息更完整。
 

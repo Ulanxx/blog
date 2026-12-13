@@ -246,3 +246,36 @@ main.page-shell>.max-w-md { background:var(--color-surface); padding:32px; borde
 @media(max-width:700px) {
   .daily-intro img { display:none; }
 }
+
+.save-link { display:inline-flex; align-items:center; gap:5px; vertical-align:middle; color:var(--accent-readable); background:var(--surface); font-size:14px; line-height:1.5; padding:7px 13px; border-radius:18px; white-space:nowrap; }
+.save-link:hover { background:#e6eeff; }
+.save-link[data-saved=true] svg { fill:currentColor; }
+.prose .save-link { margin-inline-start:10px; }
+.bookmark-editor { width:min(440px,92%); margin:auto; padding:26px; }
+.bookmark-editor :is(header,footer),.bookmark-bar,.topic-list { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.bookmark-editor header,.bookmark-editor footer { justify-content:space-between; }
+.bookmark-editor h2 { font-size:22px; font-weight:700; }
+.bookmark-editor p { color:var(--muted); margin:10px 0 22px; }
+.bookmark-editor footer .primary { margin-left:auto; }
+.bookmark-editor label { font-size:14px; font-weight:600; }
+.bookmark-editor input,.bookmark-bar input { border:1px solid var(--rule); border-radius:10px; font-weight:400; padding:10px 14px; font-size:15px; }
+.bookmark-editor input { width:100%; display:block; margin-top:8px; }
+.bookmark-bar { border-bottom:1px solid var(--rule); gap:26px; padding-bottom:16px; }
+.bookmark-bar button { font-size:18px; font-weight:650; }
+.bookmark-bar button[aria-pressed=true],.bookmark-row a:hover { color:var(--blue); }
+.bookmark-bar input { margin-left:auto; width:min(100%,300px); }
+.topic-list { gap:8px; margin:20px 0 26px; }
+.topic-list button { padding:7px 15px; background:var(--color-surface); border-radius:20px; font-size:14px; overflow-wrap:anywhere; }
+.topic-list button[aria-pressed=true] { background:var(--ink); color:white; }
+.bookmark-row { display:grid; grid-template-columns:140px 1fr 115px auto; align-items:center; gap:18px; border-top:1px solid var(--rule); padding:21px 0; overflow-wrap:anywhere; }
+.bookmark-row a { font-size:18px; line-height:1.55; font-weight:620; }
+.bookmark-row span,.bookmark-row time,.bookmark-row small { font-size:14px; color:var(--muted); }
+.bookmark-row span { color:var(--accent-readable); }
+@media(max-width:700px){
+  .bookmark-bar { gap:16px; }
+  .bookmark-bar input { width:100%; }
+  .bookmark-row { grid-template-columns:1fr auto; gap:9px; }
+  .bookmark-row a { grid-column:1; font-size:16px; }
+  .bookmark-row time { grid-column:2; grid-row:1; }
+  .bookmark-row button { justify-self:end; }
+}

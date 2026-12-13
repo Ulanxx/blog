@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+import { BookmarkButton } from "@/components/bookmarks";
 import { ReadingTools } from "@/components/reading-tools";
 import { titleOf } from "@/components/post-list";
 import { Icon } from "@/components/icon";
@@ -7,7 +9,7 @@ import { notFound } from "next/navigation";
 
 import { SiteHeader } from "@/components/site-header";
 import { getSiteConfig } from "@/config/site.config";
-import { isDailyPost, isOriginal, listPosts } from "@/modules/blog";
+import { dailySources, isDailyPost, isOriginal, listPosts } from "@/modules/blog";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -55,6 +57,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   );
 
   const daily = isDailyPost(post);
+  const sources = await dailySources(post);
+  function SourceLink(props: ComponentProps<"a">) {
+    const item = sources.find((source) => source.href === props.href);
+    return <>
+      <a className="font-semibold text-[var(--accent-readable)] underline underline-offset-4" {...props} />
+      {item && <BookmarkButton item={item} />}
+    </>;
+  }
   const siblings = posts.filter((item) => isDailyPost(item) === daily && isOriginal(item) === isOriginal(post));
   const index = siblings.indexOf(post);
   const newer = siblings[index - 1];
@@ -70,10 +80,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </Link>
           <article>
             <h1>{titleOf(post)}</h1>
-            <div className="byline"><b>{post.tags.join(" · ")}</b><time>{post.date}</time></div>
+            <div className="byline"><b>{post.tags.join(" · ")}</b><time>{post.date}</time>
+              <BookmarkButton item={{ title: titleOf(post), href: "/blog/" + slug, category: post.tags[0] ?? "博客", date: post.date }} />
+            </div>
             <p className="standfirst">{post.summary}</p>
             <ReadingTools key={slug} mobile />
-            <div className="prose"><PostContent /></div>
+            <div className="prose"><PostContent components={daily ? { a: SourceLink } : {}} /></div>
           </article>
           <nav className="adjacent" aria-label="相邻文章">
             {older && <Link href={"/blog/" + older.slug}><small>← {daily ? "上一期" : "上一篇"}</small>{titleOf(older)}</Link>}

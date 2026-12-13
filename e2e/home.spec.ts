@@ -184,7 +184,7 @@ test("allows the controlled admin account to open the course backend", async ({
   await page.goto("/");
   await expect(page.getByRole("button", { name: "退出" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "主导航" }).getByRole("link"))
-    .toHaveText(["首页", "AI 每日精选", "博客", "文档"]);
+    .toHaveText(["首页", "AI 每日精选", "博客", "文档", "书签"]);
   await page.goto("/admin");
   await expect(
     page.getByRole("heading", { name: "课程交付后台" }),
@@ -544,9 +544,9 @@ test("search opens published articles and works on mobile", async ({ page }) => 
   await page.goto("/");
   await page.getByRole("button", { name: "搜索全站" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("textbox").fill("客户端架构");
-  await dialog.getByRole("link", { name: /zmzai 客户端架构/ }).click();
-  await expect(page).toHaveURL(/blog\/zmzai-client-architecture$/);
+  await dialog.getByRole("textbox").fill("任务断了");
+  await dialog.getByRole("link", { name: /任务断了/ }).click();
+  await expect(page).toHaveURL(/blog\/agent-resume$/);
   await expect(page.getByText("本文目录").first()).toBeVisible();
   await page.keyboard.press("Control+k");
   await expect(dialog).toBeVisible();
@@ -554,4 +554,21 @@ test("search opens published articles and works on mobile", async ({ page }) => 
   await expect(dialog.getByText(/没有匹配的内容/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
+});
+
+test("按主题保存原文，重载后可编辑和移除个人书签", async ({ page }) => {
+  await page.goto("/bookmarks");
+  await page.getByRole("button", { name: "语音技术", exact: true }).click();
+  await expect(page.locator(".bookmark-row").first()).toContainText("语音技术");
+  await page.getByRole("button", { name: /^添加书签 / }).first().click();
+  const dialog = page.getByRole("dialog", { name: "书签分类" });
+  await dialog.getByRole("textbox").fill("周末读");
+  await dialog.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("button", { name: /^编辑书签 / })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: /我的书签/ }).click();
+  await page.getByRole("button", { name: "周末读" }).click();
+  await page.getByRole("button", { name: /^编辑书签 / }).click();
+  await dialog.getByRole("button", { name: "移除书签" }).click();
+  await expect(page.getByText(/还没有收藏/)).toBeVisible();
 });
