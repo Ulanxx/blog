@@ -64,11 +64,10 @@ function Search() {
   );
 }
 
-export function Masthead({ brand, account, admin }: { brand: string; account?: string; admin: boolean }) {
+export function Masthead({ brand, account }: { brand: string; account?: string }) {
   const path = usePathname();
   const active = path.startsWith("/learn/") ? "/docs" : path.startsWith("/blog/ai-daily-") ? "/daily" : "/" + path.split("/")[1];
   const links = [["/", "首页"], ["/daily", "AI 每日精选"], ["/blog", "博客"], ["/docs", "文档"]];
-  if (admin) links.push(["/admin", "后台"]);
   return <header className="masthead">
     <div className="page-shell bar">
       <Link href="/" aria-label={brand} className="wordmark"><Logo size={36} alt="" />ZMZAI <em>Blog</em></Link>

@@ -181,6 +181,10 @@ test("allows the controlled admin account to open the course backend", async ({
     },
   });
   expect(adminLogin.ok()).toBe(true);
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "退出" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "主导航" }).getByRole("link"))
+    .toHaveText(["首页", "AI 每日精选", "博客", "文档"]);
   await page.goto("/admin");
   await expect(
     page.getByRole("heading", { name: "课程交付后台" }),
