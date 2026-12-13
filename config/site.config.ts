@@ -6,7 +6,7 @@ export function getSiteConfig(): SiteConfig {
 
   return {
     name: env.APP_NAME,
-    description: "知末智云 · 牧之 — 知识产品交付底座：课程、会员与单课购买的一体化闭环，zmzai.cloud 子项目。",
+    description: "牧之是 Ulanxx 的工程写作与课程站，分享 AI 应用开发和 Agent 实践。",
     url: env.APP_URL,
     locale: "zh-CN",
     creator: {

@@ -257,7 +257,7 @@ export default async function HomePage() {
             <p className="font-mono text-xs text-[var(--color-muted)]">
               {site.name}
               <br />
-              zmzai.cloud · 牧之 署名
+              Ulanxx · 牧之
             </p>
           </div>
           <p className="font-mono text-xs text-[var(--color-muted)] sm:text-right">
