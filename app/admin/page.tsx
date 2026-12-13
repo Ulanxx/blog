@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 
 import { AdminCourseManager } from "@/components/admin-course-manager";
 import { AdminOperationsPanel } from "@/components/admin-operations-panel";
-import { AdminOrderManager } from "@/components/admin-order-manager";
 import { SiteHeader } from "@/components/site-header";
 import { getSiteConfig } from "@/config/site.config";
 import { getCurrentUser } from "@/providers/auth/session";
@@ -47,7 +46,6 @@ export default async function AdminPage() {
             seriesId: course.seriesId.toString(),
             title: course.title,
             status: course.status,
-            accessLevel: course.accessLevel,
             contentType: course.contentType,
             videoAssetId: course.videoAssetId?.toString() ?? null,
           }))}
@@ -57,7 +55,6 @@ export default async function AdminPage() {
             status: item.status,
           }))}
         />
-        <AdminOrderManager />
       </main>
     </>
   );

@@ -24,7 +24,7 @@ const envSchema = z
       .enum(["development", "test", "production"])
       .default("development"),
     APP_URL: z.string().url().default("http://localhost:3000"),
-    APP_NAME: z.string().min(1).default("Muzhi"),
+    APP_NAME: z.string().min(1).default("ZMZAI Blog"),
     MONGODB_URI: z
       .string()
       .min(1)
@@ -72,24 +72,6 @@ const envSchema = z
     SMTP_SECURE: booleanString("true"),
     SMTP_USER: optionalEnvString,
     SMTP_PASSWORD: optionalEnvString,
-    PAYMENT_PROVIDER: z
-      .enum(["manual", "mock", "xorpay"])
-      .default("mock"),
-    MANUAL_PAYMENT_INSTRUCTIONS: z
-      .string()
-      .trim()
-      .min(1)
-      .max(2_000)
-      .default("请按站点说明完成转账，管理员核对后会确认订单。"),
-    XORPAY_AID: optionalEnvString,
-    XORPAY_APP_SECRET: optionalEnvString,
-    XORPAY_NOTIFY_URL: z.preprocess(
-      (value) =>
-        typeof value === "string" && value.trim() === ""
-          ? undefined
-          : value,
-      z.string().url().optional(),
-    ),
     TRANSCODE_PROVIDER: z
       .enum(["none", "ffmpeg", "aliyun-mps"])
       .default("none"),
@@ -104,8 +86,6 @@ const envSchema = z
       z.string().url().optional(),
     ),
     OBSERVABILITY_WEBHOOK_SECRET: optionalSecretString,
-    FEATURE_MEMBERSHIP: booleanString("true"),
-    FEATURE_SINGLE_COURSE: booleanString("true"),
     FEATURE_COMMENTS: booleanString("false"),
     FEATURE_ASSIGNMENTS: booleanString("false"),
   })
@@ -168,41 +148,6 @@ const envSchema = z
       }
     }
 
-    if (env.PAYMENT_PROVIDER === "xorpay") {
-      for (const key of ["XORPAY_AID", "XORPAY_APP_SECRET"] as const) {
-        if (!env[key]) {
-          context.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `使用 XorPay 时必须配置 ${key}`,
-            path: [key],
-          });
-        }
-      }
-    }
-
-    if (
-      env.NODE_ENV === "production" &&
-      env.PAYMENT_PROVIDER === "mock"
-    ) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "生产环境禁止使用 Mock Payment，请改用 manual 或 xorpay",
-        path: ["PAYMENT_PROVIDER"],
-      });
-    }
-
-    if (
-      env.NODE_ENV === "production" &&
-      env.XORPAY_NOTIFY_URL &&
-      new URL(env.XORPAY_NOTIFY_URL).protocol !== "https:"
-    ) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "生产环境 XORPAY_NOTIFY_URL 必须使用 HTTPS",
-        path: ["XORPAY_NOTIFY_URL"],
-      });
-    }
-
     if (env.OBSERVABILITY_PROVIDER === "webhook") {
       for (const key of [
         "OBSERVABILITY_WEBHOOK_URL",
@@ -240,7 +185,6 @@ export interface PublicRuntimeConfig {
   providers: {
     storage: ServerEnv["STORAGE_PROVIDER"];
     email: ServerEnv["EMAIL_PROVIDER"];
-    payment: ServerEnv["PAYMENT_PROVIDER"];
     transcode: ServerEnv["TRANSCODE_PROVIDER"];
     observability: ServerEnv["OBSERVABILITY_PROVIDER"];
   };
@@ -267,7 +211,6 @@ export function getPublicRuntimeConfig(): PublicRuntimeConfig {
     providers: {
       storage: env.STORAGE_PROVIDER,
       email: env.EMAIL_PROVIDER,
-      payment: env.PAYMENT_PROVIDER,
       transcode: env.TRANSCODE_PROVIDER,
       observability: env.OBSERVABILITY_PROVIDER,
     },
@@ -283,7 +226,7 @@ export function getConfigWarnings(env: ServerEnv): string[] {
     env.AUTH_SECRET.includes("replace-with")
   ) {
     warnings.push(
-      "AUTH_SECRET 未设置。页面可浏览，但身份、会话和邀请码功能不可用。",
+      "AUTH_SECRET 未设置。页面可浏览，但身份和会话功能不可用。",
     );
   }
 
@@ -312,10 +255,6 @@ export function getConfigWarnings(env: ServerEnv): string[] {
     warnings.push(
       "生产环境正在使用 Console Email，用户无法收到验证和找回密码邮件。",
     );
-  }
-
-  if (env.NODE_ENV !== "production" && env.PAYMENT_PROVIDER === "mock") {
-    warnings.push("当前使用 Mock Payment，不会产生真实扣款。");
   }
 
   if (env.TRANSCODE_PROVIDER !== "none") {

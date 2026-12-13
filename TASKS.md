@@ -1,5 +1,9 @@
 # 开发任务
 
+- DONE：站点更名 ZMZAI Blog，新增 AI 每日精选与文档入口，旧课程链接跳转至 /docs。
+
+- DONE：牧之所有已发布内容永久免费、免登录，停用支付与邀请码，见 ADR 0013。下方各阶段保留历史记录。
+
 状态约定：`TODO`、`IN PROGRESS`、`BLOCKED`、`DONE`。
 
 ## Phase 0：边界与治理

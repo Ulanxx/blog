@@ -14,7 +14,7 @@ const navLinkClass =
 /**
  * SiteHeader — 全域统一顶栏（theme Navbar）。
  *
- * 本组件是 server component：登录态在服务端取，登录/订单/后台等条件
+ * 本组件是 server component：登录态在服务端取，登录/后台等条件
  * 渲染好的 JSX 作为 children/actions 传入 client 的 Navbar。
  */
 export async function SiteHeader({ site }: { site: SiteConfig }) {
@@ -22,14 +22,9 @@ export async function SiteHeader({ site }: { site: SiteConfig }) {
 
   return (
     <Navbar
-      sublabel="muzhi"
+      sublabel={site.name.replace(/^ZMZAI /, "")}
       brandHref="/"
       mobileMenu
-      badge={
-        <span className="hidden rounded-full border border-line px-2 py-0.5 font-mono text-[11px] text-ink-3 sm:inline">
-          {site.name}
-        </span>
-      }
       actions={
         user === null ? (
           <Link
@@ -52,26 +47,19 @@ export async function SiteHeader({ site }: { site: SiteConfig }) {
         )
       }
     >
-      <Link className={navLinkClass} href="/courses">
-        课程
+      <Link className={navLinkClass} href="/daily">
+        AI 每日精选
       </Link>
       <Link className={navLinkClass} href="/blog">
         博客
       </Link>
-      <Link className={navLinkClass} href="/pricing">
-        价格
+      <Link className={navLinkClass} href="/docs">
+        文档
       </Link>
-      {user !== null ? (
-        <>
-          <Link className={navLinkClass} href="/account/orders">
-            订单
-          </Link>
-          {user.role === "admin" ? (
-            <Link className={navLinkClass} href="/admin">
-              后台
-            </Link>
-          ) : null}
-        </>
+      {user?.role === "admin" ? (
+        <Link className={navLinkClass} href="/admin">
+          后台
+        </Link>
       ) : null}
     </Navbar>
   );

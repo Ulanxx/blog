@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 import { getSiteConfig } from "@/config/site.config";
 import { listPosts } from "@/modules/blog";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = getSiteConfig();
@@ -13,8 +13,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: base, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/blog`, changeFrequency: "daily", priority: 0.9 },
-    { url: `${base}/courses`, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${base}/pricing`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/daily`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${base}/docs`, changeFrequency: "weekly", priority: 0.8 },
   ];
 
   const postPages: MetadataRoute.Sitemap = posts.map((post) => ({

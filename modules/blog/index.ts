@@ -43,6 +43,10 @@ export async function listPosts(): Promise<Post[]> {
   return sortPostsByDateDesc(filterPublishedPosts(valid));
 }
 
+export function isDailyPost(post: Post): boolean {
+  return post.tags.includes("AI 每日精选");
+}
+
 /** 取最新 N 篇，用于首页「最新文章」区块。 */
 export async function listRecentPosts(count: number): Promise<Post[]> {
   const posts = await listPosts();

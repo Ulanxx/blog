@@ -7,7 +7,6 @@ import path from "node:path";
 
 import mongoose from "mongoose";
 
-import { syncConfiguredProducts } from "@/app/lib/commerce-service";
 import { connectMongo } from "@/providers/database/mongodb/connection";
 import { CourseChapterModel } from "@/providers/database/mongodb/models/learning";
 import { CourseMaterialModel } from "@/providers/database/mongodb/models/learning";
@@ -61,18 +60,18 @@ async function main() {
     },
     {
       slug: "member-workflow",
-      title: "会员内容交付流程",
-      summary: "展示全站会员权益控制的课程。",
+      title: "跟练与复习",
+      summary: "跟着视频完成练习，随时回看。",
       position: 1,
-      accessLevel: "member",
+      accessLevel: "public",
       status: "published",
     },
     {
       slug: "single-course-delivery",
-      title: "单课购买与交付",
-      summary: "展示指定课程权益控制的内容。",
+      title: "独立项目实践",
+      summary: "动手完成一个独立项目。",
       position: 2,
-      accessLevel: "course",
+      accessLevel: "public",
       status: "published",
     },
   ] as const;
@@ -169,7 +168,7 @@ async function main() {
 
   const materialObjectKey = "demo/public-introduction-notes.txt";
   const materialContent = new TextEncoder().encode(
-    "牧之知识产品 Demo\n\n这是一份完全虚构的课程资料，用于验证安全下载链路。\n",
+    "ZMZAI Blog Demo\n\n这是一份完全虚构的课程资料，用于验证安全下载链路。\n",
   );
   if (!(await storage.exists(materialObjectKey))) {
     await storage.put(materialObjectKey, materialContent, {
@@ -210,14 +209,14 @@ async function main() {
     { upsert: true, new: true, runValidators: true },
   );
 
-  // 文档课示例：独立系列 + 一门文档课 + 三章（一章试读）。
+  // 文档课示例：独立系列 + 一门文档课 + 三章。
   const docSeries = await SeriesModel.findOneAndUpdate(
     { slug: "ai-playbook-series" },
     {
       $set: {
         title: "AI 实操手册",
-        description: "一套按章节阅读的 AI 实操手册，先看试读再决定购买。",
-        accessLevel: "course",
+        description: "一套按章节阅读的 AI 实操手册，全部章节免费开放。",
+        accessLevel: "public",
         status: "published",
       },
       $setOnInsert: { slug: "ai-playbook-series" },
@@ -230,9 +229,9 @@ async function main() {
     {
       $set: {
         title: "AI 实操手册（文档课）",
-        summary: "一套按章节阅读的 AI 实操手册，购买后永久解锁全部章节。",
+        summary: "一套按章节阅读的 AI 实操手册，全部章节免费开放。",
         position: 0,
-        accessLevel: "course",
+        accessLevel: "public",
         contentType: "document",
         status: "published",
         publishedAt: new Date(),
@@ -261,7 +260,7 @@ async function main() {
         "- 第一章：把环境准备好，别怕那个黑窗口",
         "- 第二章：写出你的第一个能跑的脚本",
         "",
-        "> 先试读这一章，觉得对胃口再决定购买。",
+        "> 从这一章开始，跟着示例动手练习。",
       ].join("\n"),
     },
     {
@@ -317,11 +316,9 @@ async function main() {
     );
   }
 
-  // 商品同步放在所有课程建完之后，避免新商品的目标课程还不存在时被下架。
-  const productSync = await syncConfiguredProducts();
 
   console.log(
-    `Demo 数据已就绪：2 个系列，${demoCourses.length + 1} 节课程（含 1 门文档课、${docChapters.length} 章），1 个视频，1 份资料，${productSync.synced} 个商品`,
+    `Demo 数据已就绪：2 个系列，${demoCourses.length + 1} 节课程（含 1 门文档课、${docChapters.length} 章），1 个视频，1 份资料`,
   );
 }
 

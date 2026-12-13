@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { SiteHeader } from "@/components/site-header";
 import { getSiteConfig } from "@/config/site.config";
-import { listPosts } from "@/modules/blog";
+import { isDailyPost, listPosts } from "@/modules/blog";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -51,8 +51,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     `@/content/blog/${slug}.mdx`
   );
 
-  const newer = postIndex > 0 ? posts[postIndex - 1] : null;
-  const older = postIndex < posts.length - 1 ? posts[postIndex + 1] : null;
+  const daily = isDailyPost(post);
+  const siblings = posts.filter((item) => isDailyPost(item) === daily);
+  const index = siblings.indexOf(post);
+  const newer = siblings[index - 1];
+  const older = siblings[index + 1];
 
   return (
     <>
@@ -60,9 +63,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <main className="page-shell max-w-[46rem] py-16 lg:py-20">
         <Link
           className="eyebrow text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink)]"
-          href="/blog"
+          href={daily ? "/daily" : "/blog"}
         >
-          ← 返回博客
+          ← 返回{daily ? "AI 每日精选" : "博客"}
         </Link>
 
         <article className="mt-10">

@@ -1,4 +1,6 @@
-import type { CourseAccessPolicy } from "@/modules/catalog";
+import { z } from "zod";
+
+import { accessLevels, type PublishStatus } from "@/modules/catalog";
 
 export const entitlementTypes = [
   "membership",
@@ -7,61 +9,14 @@ export const entitlementTypes = [
 ] as const;
 export type EntitlementType = (typeof entitlementTypes)[number];
 
-export interface Entitlement {
-  type: EntitlementType;
-  targetId: string | null;
-  startsAt: Date;
-  endsAt: Date | null;
-  revokedAt: Date | null;
-}
+// 历史等级仍可由旧客户端提交，新内容统一公开。
+export const publicAccessLevel = z.enum(accessLevels)
+  .default("public")
+  .transform(() => "public" as const);
 
-export interface AccessContext {
-  authenticated: boolean;
-  now: Date;
-  entitlements: readonly Entitlement[];
-}
+// 已发布的历史课程不受 accessLevel 和 isPreview 限制。
+export const publicCourseFilter = { status: "published" } as const;
 
-function isActive(entitlement: Entitlement, now: Date): boolean {
-  return (
-    entitlement.revokedAt === null &&
-    entitlement.startsAt <= now &&
-    (entitlement.endsAt === null || entitlement.endsAt > now)
-  );
-}
-
-export function canAccessCourse(
-  policy: CourseAccessPolicy,
-  context: AccessContext,
-): boolean {
-  if (policy.level === "public") {
-    return true;
-  }
-
-  if (!context.authenticated) {
-    return false;
-  }
-
-  if (policy.level === "registered") {
-    return true;
-  }
-
-  return context.entitlements.some((entitlement) => {
-    if (!isActive(entitlement, context.now)) {
-      return false;
-    }
-
-    if (entitlement.type === "membership") {
-      return true;
-    }
-
-    if (policy.level === "course" && entitlement.type === "course") {
-      return entitlement.targetId === policy.courseId;
-    }
-
-    if (policy.level === "series" && entitlement.type === "series") {
-      return entitlement.targetId === policy.seriesId;
-    }
-
-    return false;
-  });
+export function canAccessCourse(course: { status: PublishStatus }): boolean {
+  return course.status === publicCourseFilter.status;
 }

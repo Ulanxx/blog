@@ -29,3 +29,4 @@ NNNN-short-title.md
 10. [支付事件与权益发放事务边界](0010-payment-event-and-fulfillment-boundary.md)（Accepted）；
 11. [运营失败队列与告警边界](0011-operational-failure-and-alerting-boundary.md)（Accepted）；
 12. [文档型课程的内容模型与付费墙边界](0012-document-course-content-type.md)（Accepted）。
+13. [牧之永久免费开放](0013-open-learning.md)（Accepted）。

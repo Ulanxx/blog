@@ -12,10 +12,7 @@ describe("environment configuration", () => {
     });
 
     expect(env.STORAGE_PROVIDER).toBe("local");
-    expect(env.PAYMENT_PROVIDER).toBe("mock");
     expect(env.EMAIL_PROVIDER).toBe("console");
-    expect(env.FEATURE_MEMBERSHIP).toBe(true);
-    expect(env.FEATURE_SINGLE_COURSE).toBe(true);
   });
 
   it("warns when the development auth secret is missing", () => {
@@ -42,7 +39,6 @@ describe("environment configuration", () => {
       MONGODB_URI:
         "mongodb+srv://demo.invalid.example/muzhi_knowledge",
       AUTH_SECRET: "a-secure-production-value-with-more-than-32-characters",
-      PAYMENT_PROVIDER: "manual",
     });
 
     expect(env.NODE_ENV).toBe("production");
@@ -58,25 +54,18 @@ describe("environment configuration", () => {
     ).toThrow(/OSS_REGION|EMAIL_FROM/);
   });
 
-  it("rejects mock payments in production", () => {
-    expect(() =>
-      parseEnv({
-        NODE_ENV: "production",
-        APP_URL: "https://courses.example.com",
-        AUTH_SECRET:
-          "a-secure-production-value-with-more-than-32-characters",
-        PAYMENT_PROVIDER: "mock",
-      }),
-    ).toThrow(/Mock Payment/);
-  });
-
-  it("requires XorPay credentials when selected", () => {
-    expect(() =>
-      parseEnv({
-        NODE_ENV: "development",
-        PAYMENT_PROVIDER: "xorpay",
-      }),
-    ).toThrow(/XORPAY_AID|XORPAY_APP_SECRET/);
+  it.each(["mock", "manual", "xorpay"])("ignores retired %s payment settings", (provider) => {
+    const env = parseEnv({
+      NODE_ENV: "production",
+      APP_URL: "https://courses.example.com",
+      AUTH_SECRET: "a-secure-production-value-with-more-than-32-characters",
+      PAYMENT_PROVIDER: provider,
+      FEATURE_MEMBERSHIP: "true",
+      FEATURE_SINGLE_COURSE: "true",
+    });
+    expect(env).not.toHaveProperty("PAYMENT_PROVIDER");
+    expect(env).not.toHaveProperty("FEATURE_MEMBERSHIP");
+    expect(env).not.toHaveProperty("FEATURE_SINGLE_COURSE");
   });
 
   it("requires a URL and signing secret for webhook observability", () => {
@@ -103,7 +92,6 @@ describe("environment configuration", () => {
         APP_URL: "https://courses.example.com",
         AUTH_SECRET:
           "a-secure-production-value-with-more-than-32-characters",
-        PAYMENT_PROVIDER: "manual",
         OBSERVABILITY_PROVIDER: "webhook",
         OBSERVABILITY_WEBHOOK_URL: "http://alerts.example.com/muzhi",
         OBSERVABILITY_WEBHOOK_SECRET: "a-test-secret-with-enough-length",

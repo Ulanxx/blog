@@ -4,11 +4,8 @@ import type { Types } from "mongoose";
 import { Logo } from "@zmzai/theme";
 
 import { SiteHeader } from "@/components/site-header";
-import { CountUp } from "@/components/count-up";
-import { RollingWord } from "@/components/rolling-word";
-import { productsConfig } from "@/config/products.config";
 import { getSiteConfig } from "@/config/site.config";
-import { listRecentPosts } from "@/modules/blog";
+import { isDailyPost, listPosts } from "@/modules/blog";
 import { connectMongo } from "@/providers/database/mongodb/connection";
 import {
   CourseModel,
@@ -17,14 +14,6 @@ import {
 } from "@/providers/database/mongodb/models/series";
 
 export const dynamic = "force-dynamic";
-
-const accessLabel: Record<string, string> = {
-  public: "免费试看",
-  registered: "登录可看",
-  member: "会员专享",
-  course: "单课购买",
-  series: "系列购买",
-};
 
 export default async function HomePage() {
   const site = getSiteConfig();
@@ -48,163 +37,46 @@ export default async function HomePage() {
     courses = [];
   }
 
-  const recentPosts = await listRecentPosts(3).catch(() => []);
+  const posts = await listPosts();
+  const latest = posts.find(isDailyPost);
+  const recentPosts = posts.filter((post) => !isDailyPost(post)).slice(0, 3);
 
   return (
     <>
       <SiteHeader site={site} />
       <main>
-        {/* 头版：超大标题压满版心；eyebrow + 副文案第一句 + 右栏「形式」
-            三处同时点明「这是牧之的付费 AI 视频课」，解决「不知道干啥」 */}
-        <section className="page-shell pb-24 pt-20 lg:pb-32 lg:pt-28">
-          <p className="eyebrow text-[var(--color-muted)] hero-rise d1">
-            牧之主讲 · AI 实操视频课
-          </p>
-
-          <h1 className="headline mt-8 text-[clamp(3.5rem,11vw,10rem)] hero-rise d2">
-            从零开始
-            <br />
-            把{" "}
-            <span className="ai-glow inline-block bg-[var(--color-accent)] px-3 text-[var(--color-accent-ink)]">
-              AI
-            </span>{" "}
-            <RollingWord />
+        <section className="page-shell py-16 lg:py-24">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="eyebrow text-[var(--color-muted)]">Ulanxx · AI 工程与实践</p>
+            <a className="focus-ring font-mono text-sm underline underline-offset-4" href="/feed.xml">订阅 RSS</a>
+          </div>
+          <h1 className="headline mt-8 text-[clamp(2.6rem,10vw,9rem)]">
+            <span className="ai-glow inline-block bg-[var(--color-accent)] px-3 text-[var(--color-accent-ink)]">AI</span>{" "}每日精选
           </h1>
-
-          <div className="mt-16 grid gap-12 border-t-2 border-[var(--color-rule)] pt-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
+          <div className="mt-12 grid gap-7 border-t-2 border-[var(--color-rule)] pt-8 lg:grid-cols-[1fr_2.5fr]">
             <div>
-              <p className="max-w-[40rem] text-lg leading-8 sm:text-xl sm:leading-9 hero-rise d3">
-                这是一套给零基础同学的在线 AI 课程：不堆概念、不考理论，跟着视频一节一节做，结课你手里就多一个能用的东西。
-              </p>
-              <div className="mt-10 flex flex-wrap items-center gap-5 hero-rise d4">
-                <Link
-                  className="focus-ring bg-[var(--color-ink)] px-8 py-4 text-base font-bold text-[var(--color-paper)] transition-[transform,colors] hover:-translate-y-0.5 hover:bg-[var(--color-muted)]"
-                  href="/courses"
-                >
-                  免费试看课程
-                </Link>
-                <Link
-                  className="focus-ring border-b-2 border-[var(--color-ink)] pb-1 text-base font-bold"
-                  href="/pricing"
-                >
-                  了解会员方案
-                </Link>
-              </div>
+              <p className="font-mono text-sm">{latest?.date}</p>
+              <p className="mt-3 text-sm text-[var(--color-muted)]">全部内容永久免费，无需登录。</p>
             </div>
-
-            <dl className="grid grid-cols-2 gap-y-8 self-start border-l-0 lg:border-l lg:border-[var(--color-line)] lg:pl-10 hero-rise d5">
-              <div className="col-span-2">
-                <dt className="eyebrow text-[var(--color-muted)]">形式</dt>
-                <dd className="mt-2 leading-7">
-                  视频课 + 跟练，随时回看
-                </dd>
-              </div>
-              <div>
-                <dt className="eyebrow text-[var(--color-muted)]">课程数</dt>
-                <dd className="mt-2 text-4xl font-black tabular-nums">
-                  <CountUp value={courses.length} delay={700} />
-                </dd>
-              </div>
-              <div>
-                <dt className="eyebrow text-[var(--color-muted)]">付费方式</dt>
-                <dd className="mt-2 text-4xl font-black tabular-nums">
-                  <CountUp value={productsConfig.length} delay={700} />
-                </dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="eyebrow text-[var(--color-muted)]">适合谁</dt>
-                <dd className="mt-2 leading-7">
-                  没写过代码、被 AI 工具劝退过、想真正用起来的人。
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </section>
-
-        {/* 课程：文章式条目，大编号 + 标题 + 导读，不用圆角卡片 */}
-        <section className="rule-top bg-[var(--color-surface)] py-20" id="courses">
-          <div className="page-shell">
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <h2 className="headline text-[clamp(2.5rem,6vw,5rem)]">课程</h2>
-              <Link
-                className="focus-ring border-b-2 border-[var(--color-ink)] pb-1 text-sm font-bold"
-                href="/courses"
-              >
-                查看全部
-              </Link>
-            </div>
-
-            {courses.length === 0 ? (
-              <p className="mt-12 border-t border-[var(--color-line)] pt-8 text-lg text-[var(--color-muted)]">
-                还没有已发布的课程。
-              </p>
-            ) : (
-              <ol className="mt-12">
-                {courses.map((course, index) => (
-                  <li key={course._id.toString()}>
-                    <Link
-                      className="focus-ring group grid gap-4 border-t border-[var(--color-line)] py-8 transition-colors hover:bg-[var(--color-paper)] sm:grid-cols-[5rem_1fr_auto] sm:items-baseline sm:gap-8"
-                      href={`/learn/${course._id.toString()}`}
-                    >
-                      <span className="font-mono text-3xl font-black text-[var(--color-muted)] tabular-nums">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <span>
-                        <span className="block text-2xl font-bold tracking-[-0.02em] group-hover:underline sm:text-3xl">
-                          {course.title}
-                        </span>
-                        <span className="mt-3 block max-w-[42rem] leading-7 text-[var(--color-muted)]">
-                          {course.summary}
-                        </span>
-                      </span>
-                      <span className="eyebrow whitespace-nowrap bg-[var(--color-accent)] px-2.5 py-1.5 text-[var(--color-accent-ink)]">
-                        {accessLabel[course.accessLevel] ?? course.accessLevel}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-        </section>
-
-        {/* 价格：两条编辑式条目，不用对比表 */}
-        <section className="rule-top py-20" id="pricing">
-          <div className="page-shell">
-            <h2 className="headline text-[clamp(2.5rem,6vw,5rem)]">
-              两种买法
-            </h2>
-            <p className="mt-6 max-w-[38rem] text-lg leading-8 text-[var(--color-muted)]">
-              按年订阅解锁全部内容，或者只买你想看的那一门。买了就是你的。
-            </p>
-
-            <div className="mt-14 grid gap-px bg-[var(--color-line)] sm:grid-cols-2">
-              {productsConfig.map((product, index) => (
-                <article
-                  className={
-                    index === 0
-                      ? "flex flex-col bg-[var(--color-accent)] p-8 sm:p-10 text-[var(--color-accent-ink)]"
-                      : "flex flex-col bg-[var(--color-paper)] p-8 sm:p-10"
-                  }
-                  key={product.id}
-                >
-                  <p className="eyebrow opacity-70">
-                    {String(index + 1).padStart(2, "0")}
+            <div>
+              {latest && (
+                <Link className="focus-ring group block" href={`/blog/${latest.slug}`}>
+                  <h2 className="text-3xl font-bold leading-tight group-hover:underline sm:text-4xl">
+                    {latest.title.split(" · ").at(-1)}
+                  </h2>
+                  <p className="mt-5 max-w-[40rem] text-lg leading-8 text-[var(--color-muted)]">
+                    {latest.summary}
                   </p>
-                  <h3 className="mt-6 text-3xl font-black tracking-[-0.03em] sm:text-4xl">
-                    {product.title}
-                  </h3>
-                  <p className="mt-4 max-w-[26rem] flex-1 leading-7 opacity-80">
-                    {product.description}
-                  </p>
-                  <Link
-                    className="focus-ring mt-10 self-start border-b-2 border-current pb-1 text-base font-bold"
-                    href="/pricing"
-                  >
-                    去购买
+                </Link>
+              )}
+              <div className="mt-7 flex items-center gap-6 font-bold">
+                {latest && (
+                  <Link className="focus-ring bg-[var(--color-ink)] px-6 py-3 text-[var(--color-paper)]" href={`/blog/${latest.slug}`}>
+                    阅读本期 →
                   </Link>
-                </article>
-              ))}
+                )}
+                <Link className="focus-ring border-b-2 border-current" href="/daily">全部精选</Link>
+              </div>
             </div>
           </div>
         </section>
@@ -248,6 +120,53 @@ export default async function HomePage() {
             </div>
           </section>
         ) : null}
+        {/* 课程：文章式条目，大编号 + 标题 + 导读，不用圆角卡片 */}
+        <section className="rule-top bg-[var(--color-paper)] py-20" id="courses">
+          <div className="page-shell">
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <h2 className="headline text-[clamp(2.5rem,6vw,5rem)]">文档</h2>
+              <Link
+                className="focus-ring border-b-2 border-[var(--color-ink)] pb-1 text-sm font-bold"
+                href="/docs"
+              >
+                查看全部
+              </Link>
+            </div>
+
+            {courses.length === 0 ? (
+              <p className="mt-12 border-t border-[var(--color-line)] pt-8 text-lg text-[var(--color-muted)]">
+                还没有已发布的课程。
+              </p>
+            ) : (
+              <ol className="mt-12">
+                {courses.map((course, index) => (
+                  <li key={course._id.toString()}>
+                    <Link
+                      className="focus-ring group grid gap-4 border-t border-[var(--color-line)] py-8 transition-colors hover:bg-[var(--color-paper)] sm:grid-cols-[5rem_1fr_auto] sm:items-baseline sm:gap-8"
+                      href={`/learn/${course._id.toString()}`}
+                    >
+                      <span className="font-mono text-3xl font-black text-[var(--color-muted)] tabular-nums">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span>
+                        <span className="block text-2xl font-bold tracking-[-0.02em] group-hover:underline sm:text-3xl">
+                          {course.title}
+                        </span>
+                        <span className="mt-3 block max-w-[42rem] leading-7 text-[var(--color-muted)]">
+                          {course.summary}
+                        </span>
+                      </span>
+                      <span className="eyebrow whitespace-nowrap bg-[var(--color-accent)] px-2.5 py-1.5 text-[var(--color-accent-ink)]">
+                        {course.contentType === "document" ? "阅读课程" : "观看视频"}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </section>
+
       </main>
 
       <footer className="rule-top py-10">
@@ -257,11 +176,11 @@ export default async function HomePage() {
             <p className="font-mono text-xs text-[var(--color-muted)]">
               {site.name}
               <br />
-              Ulanxx · 牧之
+              Ulanxx
             </p>
           </div>
           <p className="font-mono text-xs text-[var(--color-muted)] sm:text-right">
-            作者在场。不自托管即不署名。
+            AI 每日精选 · 博客 · 文档
             <br />
             Apache-2.0 · {new Date().getFullYear()}
           </p>

@@ -13,7 +13,6 @@ interface CourseOption {
   seriesId: string;
   title: string;
   status: string;
-  accessLevel: string;
   contentType: string;
   videoAssetId: string | null;
 }
@@ -125,7 +124,6 @@ export function AdminCourseManager({
           title: form.get("title"),
           slug: form.get("slug"),
           description: form.get("description"),
-          accessLevel: form.get("accessLevel"),
         }),
       });
       const payload = await readPayload(response);
@@ -148,7 +146,6 @@ export function AdminCourseManager({
           title: form.get("title"),
           slug: form.get("slug"),
           summary: form.get("summary"),
-          accessLevel: form.get("accessLevel"),
           contentType: form.get("contentType"),
           position: Number(form.get("position")),
         }),
@@ -186,7 +183,6 @@ export function AdminCourseManager({
     const form = new FormData(event.currentTarget);
     const courseId = String(form.get("courseId"));
     const title = String(form.get("title"));
-    const accessLevel = String(form.get("accessLevel"));
     const position = Number(form.get("position"));
     form.set("kind", "document");
 
@@ -200,7 +196,6 @@ export function AdminCourseManager({
           courseId,
           mediaAssetId: asset.id,
           title,
-          accessLevel,
           position,
         }),
       });
@@ -236,7 +231,6 @@ export function AdminCourseManager({
           title: form.get("title"),
           position: Number(form.get("position")),
           body: form.get("body"),
-          isPreview: form.get("isPreview") === "on",
         }),
       });
       const payload = await readPayload(response);
@@ -297,16 +291,6 @@ export function AdminCourseManager({
             required
             rows={3}
           />
-          <select
-            aria-label="系列访问等级"
-            className={inputClass}
-            defaultValue="public"
-            name="accessLevel"
-          >
-            <option value="public">公开</option>
-            <option value="registered">登录可看</option>
-            <option value="member">会员</option>
-          </select>
           <button
             className="rounded-lg bg-[var(--color-accent)] px-4 py-2.5 font-semibold text-[var(--color-accent-ink)]"
             disabled={busy}
@@ -355,18 +339,6 @@ export function AdminCourseManager({
           />
           <div className="grid grid-cols-2 gap-3">
             <select
-              aria-label="课时访问等级"
-              className={inputClass}
-              defaultValue="public"
-              name="accessLevel"
-            >
-              <option value="public">公开</option>
-              <option value="registered">登录可看</option>
-              <option value="member">会员</option>
-              <option value="course">单课</option>
-              <option value="series">系列</option>
-            </select>
-            <select
               aria-label="课时内容类型"
               className={inputClass}
               defaultValue="video"
@@ -406,7 +378,7 @@ export function AdminCourseManager({
               <div>
                 <p className="font-semibold">{course.title}</p>
                 <p className="mt-1 font-mono text-xs text-[var(--color-muted)]">
-                  {course.status} / {course.accessLevel} /{" "}
+                  {course.status} /{" "}
                   {course.contentType === "document"
                     ? "文档课"
                     : course.videoAssetId
@@ -430,7 +402,7 @@ export function AdminCourseManager({
       <section className="surface p-6">
         <h2 className="text-xl font-semibold">文档课章节</h2>
         <p className="mt-1 text-sm text-[var(--color-muted)]">
-          为文档课添加章节。勾选「试读」的章节对未购买用户公开。
+          为文档课添加章节。课程发布后，所有章节均可直接阅读。
         </p>
         <form className="mt-5 grid gap-4" onSubmit={submitChapter}>
           <select
@@ -472,10 +444,6 @@ export function AdminCourseManager({
             placeholder="章节正文，支持 Markdown"
             rows={8}
           />
-          <label className="flex items-center gap-2 text-sm">
-            <input name="isPreview" type="checkbox" />
-            设为试读章（未购买用户可见）
-          </label>
           <button
             className="rounded-lg bg-[var(--color-accent)] px-4 py-2.5 font-semibold text-[var(--color-accent-ink)]"
             disabled={
@@ -552,18 +520,6 @@ export function AdminCourseManager({
             type="file"
           />
           <div className="grid grid-cols-2 gap-3">
-            <select
-              aria-label="资料访问等级"
-              className={inputClass}
-              defaultValue="public"
-              name="accessLevel"
-            >
-              <option value="public">公开</option>
-              <option value="registered">登录可见</option>
-              <option value="member">会员</option>
-              <option value="course">单课</option>
-              <option value="series">系列</option>
-            </select>
             <input
               aria-label="资料排序"
               className={inputClass}

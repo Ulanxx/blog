@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createConnection, Types } from "mongoose";
 
-import { hashInvitationCode } from "@/modules/entitlement/invitation";
+import { createLearner } from "./learner";
 import { hashOpaqueToken } from "@/modules/identity/credentials";
 
 const e2eOrigin = "http://127.0.0.1:3210";
@@ -11,11 +11,7 @@ const e2eSecret =
 const mongoUri =
   process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/muzhi_knowledge";
 
-/**
- * 文档课完整闭环：后台建课加章 → 发布（无需视频）→ 未授权试读可见、
- * 付费章 403 零泄漏 → 邀请码授权 → 全部章节可读 → 逐章进度。
- */
-test("document course: preview public, paid chapters gated, reading progress tracked", async ({
+test("published chapters are open to guests and accounts can save progress", async ({
   page,
 }) => {
   const suffix = `${Date.now().toString(36)}-${Math.random()
@@ -39,7 +35,7 @@ test("document course: preview public, paid chapters gated, reading progress tra
     data: {
       title: `文档课系列 ${suffix}`,
       slug: `doc-series-${suffix}`,
-      description: "验证文档课交付与付费墙。",
+      description: "验证文档课免费开放。",
       accessLevel: "course",
     },
   });
@@ -105,6 +101,8 @@ test("document course: preview public, paid chapters gated, reading progress tra
     `付费正文二 ${suffix} 的独特密语 BETA-${suffix}。`,
   );
 
+  expect((await page.request.get(`/api/chapters/${paidChapter1.id}`)).status()).toBe(404);
+
   // 有章节后发布成功（无需视频）
   expect(
     (
@@ -118,48 +116,27 @@ test("document course: preview public, paid chapters gated, reading progress tra
     headers: { Origin: e2eOrigin },
   });
 
-  // 3. 未授权：试读章公开，付费章 403 零泄漏
-  const previewPublic = await page.request.get(
-    `/api/chapters/${previewChapter.id}`,
-  );
-  expect(previewPublic.status()).toBe(200);
-  expect((await previewPublic.json()).body).toContain("试读内容");
-
-  for (const paid of [paidChapter1, paidChapter2]) {
-    const response = await page.request.get(`/api/chapters/${paid.id}`);
-    expect(response.status()).toBe(403);
-    const payload = await response.json();
-    expect(payload.body).toBeUndefined();
-  }
-
-  // 未授权学习页：SSR 不含付费章正文密语
-  await page.goto(`/learn/${course.course.id}`);
-  const ssrText = await page.locator("body").innerText();
-  expect(ssrText).not.toContain(`ALPHA-${suffix}`);
-  expect(ssrText).not.toContain(`BETA-${suffix}`);
-  // 试读章正文直接可见
-  await expect(page.getByText(`这是试读内容 ${suffix}`)).toBeVisible();
-  // 点进付费章：出现付费墙，正文不渲染
-  await page
-    .getByRole("button", { name: new RegExp(`付费章一 ${suffix}`) })
-    .first()
-    .click();
-  await expect(page.getByText("这一章需要购买后才能阅读")).toBeVisible();
-  const paidTabText = await page.locator("body").innerText();
-  expect(paidTabText).not.toContain(`ALPHA-${suffix}`);
-
-  // 4. 注册 + 验证邮箱 + 登录
-  const registration = await page.request.post("/api/auth/register", {
-    headers: { Origin: e2eOrigin },
-    data: { name: "Reader", email, password },
-  });
-  expect(registration.status()).toBe(201);
-  const registered = (await registration.json()) as { user: { id: string } };
-
+  // 模拟历史课程，游客可直接阅读所有章。
   const database = await createConnection(mongoUri).asPromise();
+  const courses = database.collection("courses");
+  const _id = new Types.ObjectId(course.course.id);
+  expect((await courses.findOne({ _id }))?.accessLevel).toBe("public");
+  await courses.updateOne({ _id }, { $set: { accessLevel: "member" } });
+  for (const chapter of [previewChapter, paidChapter1, paidChapter2]) {
+    const response = await page.request.get(`/api/chapters/${chapter.id}`);
+    expect(response.status()).toBe(200);
+    expect((await response.json()).body).toContain(suffix);
+  }
+  await page.goto(`/learn/${course.course.id}`);
+  await expect(page.getByText(`这是试读内容 ${suffix}`)).toBeVisible();
+  await page.getByRole("button", { name: /付费章一/ }).first().click();
+  await expect(page.getByText(`ALPHA-${suffix}`)).toBeVisible();
+  expect((await page.request.get(`/api/courses/${course.course.id}/progress`)).status()).toBe(401);
+
+  const userId = await createLearner(database, email, password);
   const verificationToken = `verify-${suffix}`;
   await database.collection("identitytokens").insertOne({
-    userId: new Types.ObjectId(registered.user.id),
+    userId,
     purpose: "verify_email",
     tokenHash: hashOpaqueToken(verificationToken, e2eSecret),
     expiresAt: new Date(Date.now() + 60 * 60 * 1_000),
@@ -172,48 +149,17 @@ test("document course: preview public, paid chapters gated, reading progress tra
     data: { token: verificationToken },
   });
 
-  // 登录后仍未购买：付费章依旧 403
-  await page.goto("/login");
-  await page.getByLabel("邮箱").fill(email);
-  await page.getByLabel("密码").fill(password);
-  await page.getByRole("button", { name: "登录" }).click();
-  await expect(page).toHaveURL(/\/courses$/);
-  expect(
-    (await page.request.get(`/api/chapters/${paidChapter1.id}`)).status(),
-  ).toBe(403);
-
-  // 5. 用邀请码授予单课权益（复用现成机制，不依赖支付 provider）
-  const invitationCode = `MUZHI-DOC-${suffix.toUpperCase()}`;
-  const admin = await database
-    .collection("users")
-    .findOne({ role: "admin", status: "active" });
-  expect(admin).not.toBeNull();
-  await database.collection("invitations").insertOne({
-    codeHash: hashInvitationCode(invitationCode, e2eSecret),
-    codeHint: "MUZHI-DOC…TEST",
-    entitlementType: "course",
-    targetId: course.course.id,
-    durationDays: null,
-    maxRedemptions: 1,
-    redemptionCount: 0,
-    status: "active",
-    expiresAt: null,
-    createdBy: admin!._id,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-  const redeem = await page.request.post("/api/entitlements/redeem", {
+  // 站内登录页会跳转到外部 SSO，测试账号只提交给本地接口。
+  const login = await page.request.post("/api/auth/login", {
     headers: { Origin: e2eOrigin },
-    data: { code: invitationCode },
+    data: { email, password },
   });
-  expect(redeem.ok()).toBe(true);
-
-  // 6. 授权后：付费章可读
+  expect(login.ok()).toBe(true);
   const unlocked = await page.request.get(`/api/chapters/${paidChapter1.id}`);
   expect(unlocked.status()).toBe(200);
   expect((await unlocked.json()).body).toContain(`ALPHA-${suffix}`);
 
-  // 7. 逐章进度：标记全部章节已读 → completed
+  // 逐章进度：标记全部章节已读 → completed
   for (const chapter of [previewChapter, paidChapter1, paidChapter2]) {
     const mark = await page.request.put(
       `/api/courses/${course.course.id}/progress`,

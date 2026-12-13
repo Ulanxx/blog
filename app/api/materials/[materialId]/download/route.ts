@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
 
-import { canCurrentUserAccessCourse } from "@/app/lib/course-access";
+import { publicCourseFilter } from "@/modules/entitlement";
 import { connectMongo } from "@/providers/database/mongodb/connection";
 import { CourseMaterialModel } from "@/providers/database/mongodb/models/learning";
 import { MediaAssetModel } from "@/providers/database/mongodb/models/media";
@@ -28,16 +28,12 @@ export async function GET(
   }
 
   const [course, asset] = await Promise.all([
-    CourseModel.findById(material.courseId),
+    CourseModel.exists({ _id: material.courseId, ...publicCourseFilter }),
     MediaAssetModel.findById(material.mediaAssetId),
   ]);
 
-  if (!course || course.status !== "published" || !asset || asset.status !== "ready") {
+  if (!course || !asset || asset.status !== "ready") {
     return NextResponse.json({ error: "资料不存在" }, { status: 404 });
-  }
-
-  if (!(await canCurrentUserAccessCourse(course, material.accessLevel))) {
-    return NextResponse.json({ error: "无权下载此资料" }, { status: 403 });
   }
 
   const storage = getStorageProvider();

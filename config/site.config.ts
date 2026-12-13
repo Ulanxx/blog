@@ -5,12 +5,12 @@ export function getSiteConfig(): SiteConfig {
   const env = getServerEnv();
 
   return {
-    name: env.APP_NAME,
-    description: "牧之是 Ulanxx 的工程写作与课程站，分享 AI 应用开发和 Agent 实践。",
+    name: "ZMZAI Blog",
+    description: "Ulanxx 的 AI 博客与文档站。每日精选 AI 原文，分享模型应用、编程工具与 Agent 工程实践。",
     url: env.APP_URL,
     locale: "zh-CN",
     creator: {
-      name: "牧之",
+      name: "Ulanxx",
       supportEmail: "support@example.com",
     },
   };

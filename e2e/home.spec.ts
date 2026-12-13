@@ -1,10 +1,12 @@
+// 共享数据库包直接发布 TypeScript 源码。
+import "tsx/cjs";
 import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 import { createConnection, Types } from "mongoose";
 
 import { reportOperationalFailure } from "@/app/lib/operations-service";
-import { hashInvitationCode } from "@/modules/entitlement/invitation";
+import { createLearner } from "./learner";
 import { hashOpaqueToken } from "@/modules/identity/credentials";
 
 const e2eOrigin = "http://127.0.0.1:3210";
@@ -20,11 +22,11 @@ test("renders the runnable project skeleton", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "从零开始 把 AI 用起来",
+      name: "AI 每日精选",
     }),
   ).toBeVisible();
-  await expect(page.getByText("全站年度会员")).toBeVisible();
-  await expect(page.getByText("单课永久访问")).toBeVisible();
+  await expect(page.getByText(/全部内容永久免费/)).toBeVisible();
+  await expect(page.locator('a[href="/pricing"]')).toHaveCount(0);
 });
 
 test("exposes a shallow health endpoint without a database", async ({
@@ -268,7 +270,7 @@ test("allows the controlled admin account to open the course backend", async ({
   await expect(page.locator("video")).toBeVisible();
 });
 
-test("enforces verified identity, invitation entitlement and password rotation", async ({
+test("enforces verified identity, open course access and password rotation", async ({
   page,
 }) => {
   const suffix = `${Date.now().toString(36)}-${Math.random()
@@ -294,7 +296,7 @@ test("enforces verified identity, invitation entitlement and password rotation",
     data: {
       title: `受控系列 ${suffix}`,
       slug: `protected-series-${suffix}`,
-      description: "验证未授权用户无法访问课程媒体。",
+      description: "验证发布后游客可播放视频。",
       accessLevel: "course",
     },
   });
@@ -309,7 +311,7 @@ test("enforces verified identity, invitation entitlement and password rotation",
       seriesId: series.series.id,
       title: `受控课时 ${suffix}`,
       slug: `protected-course-${suffix}`,
-      summary: "只有邀请码授予的单课权益可以访问。",
+      summary: "历史访问等级不限制学习。",
       accessLevel: "course",
       position: 0,
     },
@@ -360,6 +362,12 @@ test("enforces verified identity, invitation entitlement and password rotation",
     ).ok(),
   ).toBe(true);
 
+  await page.goto(`/learn/${course.course.id}`);
+  await expect(page.locator("video")).toBeVisible();
+  expect((await page.request.get(`/api/media/${media.asset.id}/stream`, {
+    headers: { Range: "bytes=0-1023" },
+  })).status()).toBe(206);
+
   const injectedRole = await page.request.post("/api/auth/register", {
     headers: { Origin: e2eOrigin },
     data: {
@@ -369,24 +377,12 @@ test("enforces verified identity, invitation entitlement and password rotation",
       role: "admin",
     },
   });
-  expect(injectedRole.status()).toBe(400);
-
-  const registration = await page.request.post("/api/auth/register", {
-    headers: { Origin: e2eOrigin },
-    data: {
-      name: "Demo Learner",
-      email,
-      password,
-    },
-  });
-  expect(registration.status()).toBe(201);
-  const registered = (await registration.json()) as {
-    user: { id: string; role: string; emailVerified: boolean };
-  };
-  expect(registered.user).toMatchObject({
-    role: "user",
-    emailVerified: false,
-  });
+  expect(injectedRole.status()).toBe(410);
+  const database = await createConnection(
+    process.env.MONGODB_URI ??
+      "mongodb://127.0.0.1:27017/muzhi_knowledge",
+  ).asPromise();
+  const userId = await createLearner(database, email, password);
 
   const unverifiedLogin = await page.request.post("/api/auth/login", {
     headers: { Origin: e2eOrigin },
@@ -397,17 +393,10 @@ test("enforces verified identity, invitation entitlement and password rotation",
   const e2eSecret =
     process.env.AUTH_SECRET ??
     "playwright-local-secret-value-with-more-than-32-characters";
-  const database = await createConnection(
-    process.env.MONGODB_URI ??
-      "mongodb://127.0.0.1:27017/muzhi_knowledge",
-  ).asPromise();
-  const users = database.collection("users");
   const identityTokens = database.collection("identitytokens");
-  const invitations = database.collection("invitations");
-  const entitlements = database.collection("entitlements");
   const verificationToken = `verification-${suffix}-token-value`;
   await identityTokens.insertOne({
-    userId: new Types.ObjectId(registered.user.id),
+    userId,
     purpose: "verify_email",
     tokenHash: hashOpaqueToken(verificationToken, e2eSecret),
     expiresAt: new Date(Date.now() + 60 * 60 * 1_000),
@@ -432,59 +421,12 @@ test("enforces verified identity, invitation entitlement and password rotation",
     ).status(),
   ).toBe(400);
 
-  await page.goto("/login");
-  await page.getByLabel("邮箱").fill(email);
-  await page.getByLabel("密码").fill(password);
-  await page.getByRole("button", { name: "登录" }).click();
-  await expect(page).toHaveURL(/\/courses$/);
-
-  await page.goto(`/learn/${course.course.id}`);
-  await expect(
-    page.getByRole("heading", { name: "这节课需要有效权益" }),
-  ).toBeVisible();
-  expect(
-    (
-      await page.request.get(
-        `/api/media/${media.asset.id}/stream`,
-        { headers: { Range: "bytes=0-1023" } },
-      )
-    ).status(),
-  ).toBe(403);
-
-  const invitationCode = `MUZHI-E2E-${suffix}`;
-  const admin = await users.findOne({ role: "admin", status: "active" });
-  expect(admin).not.toBeNull();
-  await invitations.insertOne({
-    codeHash: hashInvitationCode(
-      invitationCode,
-      e2eSecret,
-    ),
-    codeHint: "MUZHI-E2E…TEST",
-    entitlementType: "course",
-    targetId: course.course.id,
-    durationDays: null,
-    maxRedemptions: 1,
-    redemptionCount: 0,
-    status: "active",
-    expiresAt: null,
-    createdBy: admin!._id,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  });
-
-  const redemption = await page.request.post("/api/entitlements/redeem", {
+  // 站内登录页会跳转到外部 SSO，测试账号只提交给本地接口。
+  const login = await page.request.post("/api/auth/login", {
     headers: { Origin: e2eOrigin },
-    data: { code: invitationCode },
+    data: { email, password },
   });
-  expect(redemption.ok()).toBe(true);
-  expect(
-    await entitlements.countDocuments({
-      userId: new Types.ObjectId(registered.user.id),
-      type: "course",
-      targetId: course.course.id,
-      revokedAt: null,
-    }),
-  ).toBe(1);
+  expect(login.ok()).toBe(true);
 
   await page.goto(`/learn/${course.course.id}`);
   await expect(page.locator("video")).toBeVisible();
@@ -527,7 +469,7 @@ test("enforces verified identity, invitation entitlement and password rotation",
 
   const resetToken = `password-reset-${suffix}-token-value`;
   await identityTokens.insertOne({
-    userId: new Types.ObjectId(registered.user.id),
+    userId,
     purpose: "reset_password",
     tokenHash: hashOpaqueToken(resetToken, e2eSecret),
     expiresAt: new Date(Date.now() + 60 * 60 * 1_000),
@@ -574,144 +516,20 @@ test("enforces verified identity, invitation entitlement and password rotation",
   await database.close();
 });
 
-test("creates server-priced mock orders and grants both payment entitlement modes idempotently", async ({
-  page,
-}) => {
-  const suffix = `${Date.now().toString(36)}-${Math.random()
-    .toString(36)
-    .slice(2, 7)}`;
-  const email = `buyer-${suffix}@example.com`;
-  const password = "buyer-password-2026";
-
-  const registration = await page.request.post("/api/auth/register", {
-    headers: { Origin: e2eOrigin },
-    data: { name: "Demo Buyer", email, password },
-  });
-  expect(registration.status()).toBe(201);
-  const registered = (await registration.json()) as {
-    user: { id: string };
-  };
-
-  const database = await createConnection(
-    process.env.MONGODB_URI ??
-      "mongodb://127.0.0.1:27017/muzhi_knowledge",
-  ).asPromise();
-  await database.collection("users").updateOne(
-    { _id: new Types.ObjectId(registered.user.id) },
-    { $set: { emailVerified: true, updatedAt: new Date() } },
-  );
-
-  expect(
-    (
-      await page.request.post("/api/auth/login", {
-        headers: { Origin: e2eOrigin },
-        data: { email, password },
-      })
-    ).ok(),
-  ).toBe(true);
-
-  const productsResponse = await page.request.get("/api/products");
-  expect(productsResponse.ok()).toBe(true);
-  await expect(productsResponse.json()).resolves.toMatchObject({
-    provider: "mock",
-    paymentMethods: ["mock"],
-    products: expect.arrayContaining([
-      expect.objectContaining({ id: "membership-yearly" }),
-      expect.objectContaining({ id: "course-demo-foundations" }),
-    ]),
-  });
-
-  const tampered = await page.request.post("/api/checkout", {
-    headers: { Origin: e2eOrigin },
-    data: {
-      productId: "course-demo-foundations",
-      paymentMethod: "mock",
-      amountInMinorUnits: 1,
-    },
-  });
-  expect(tampered.status()).toBe(400);
-
-  const createdOrderIds: string[] = [];
-  for (const productId of [
-    "course-demo-foundations",
-    "membership-yearly",
+test("retired checkout and order endpoints stay closed", async ({ request }) => {
+  for (const path of ["/pricing", "/account/orders", "/redeem"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toMatch(/\/docs$/);
+  }
+  for (const path of ["/api/products", "/api/orders", "/api/orders/123", "/api/admin/orders"]) {
+    expect((await request.get(path)).status()).toBe(410);
+  }
+  for (const path of [
+    "/api/checkout", "/api/payments/mock/123/confirm",
+    "/api/payments/webhooks/xorpay", "/api/admin/orders/123/confirm",
+    "/api/admin/orders/123/retry", "/api/entitlements/redeem",
   ]) {
-    const checkout = await page.request.post("/api/checkout", {
-      headers: { Origin: e2eOrigin },
-      data: { productId, paymentMethod: "mock" },
-    });
-    expect(checkout.status()).toBe(201);
-    const payload = (await checkout.json()) as {
-      order: { id: string; amountInMinorUnits: number };
-      checkout: { mode: string };
-    };
-    expect(payload.checkout.mode).toBe("mock");
-    expect(payload.order.amountInMinorUnits).toBe(
-      productId === "membership-yearly" ? 49_900 : 9_900,
-    );
-    createdOrderIds.push(payload.order.id);
-
-    const firstConfirmation = await page.request.post(
-      `/api/payments/mock/${payload.order.id}/confirm`,
-      { headers: { Origin: e2eOrigin } },
-    );
-    expect(firstConfirmation.ok()).toBe(true);
-    await expect(firstConfirmation.json()).resolves.toMatchObject({
-      confirmed: true,
-      alreadyProcessed: false,
-    });
-
-    const duplicateConfirmation = await page.request.post(
-      `/api/payments/mock/${payload.order.id}/confirm`,
-      { headers: { Origin: e2eOrigin } },
-    );
-    expect(duplicateConfirmation.ok()).toBe(true);
-    await expect(duplicateConfirmation.json()).resolves.toMatchObject({
-      confirmed: true,
-      alreadyProcessed: true,
-    });
+    expect((await request.post(path)).status()).toBe(410);
   }
-
-  for (const orderId of createdOrderIds) {
-    const order = await page.request.get(`/api/orders/${orderId}`);
-    expect(order.ok()).toBe(true);
-    await expect(order.json()).resolves.toMatchObject({
-      order: {
-        status: "fulfilled",
-        fulfillmentStatus: "fulfilled",
-        items: [expect.objectContaining({ entitlementGranted: true })],
-      },
-    });
-  }
-
-  const entitlements = database.collection("entitlements");
-  expect(
-    await entitlements.countDocuments({
-      userId: new Types.ObjectId(registered.user.id),
-      sourceType: "order",
-    }),
-  ).toBe(2);
-  expect(
-    await entitlements
-      .find({
-        userId: new Types.ObjectId(registered.user.id),
-        sourceType: "order",
-      })
-      .project({ type: 1 })
-      .toArray(),
-  ).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({ type: "course" }),
-      expect.objectContaining({ type: "membership" }),
-    ]),
-  );
-
-  const paidCourse = await database
-    .collection("courses")
-    .findOne({ slug: "single-course-delivery" });
-  expect(paidCourse).not.toBeNull();
-  await page.goto(`/learn/${paidCourse!._id.toString()}`);
-  await expect(page.locator("video")).toBeVisible();
-
-  await database.close();
 });

@@ -23,14 +23,6 @@ export function getProviderReadiness(
         ? "configured"
         : "planned",
     },
-    payment: {
-      provider: runtime.providers.payment,
-      status: ["manual", "mock", "xorpay"].includes(
-        runtime.providers.payment,
-      )
-        ? "configured"
-        : "planned",
-    },
     transcode: {
       provider: runtime.providers.transcode,
       status: runtime.providers.transcode === "none" ? "configured" : "planned",

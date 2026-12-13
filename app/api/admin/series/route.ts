@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { authorizeAdminMutation } from "@/app/lib/admin-api";
-import { accessLevels } from "@/modules/catalog";
+import { publicAccessLevel } from "@/modules/entitlement";
 import { connectMongo } from "@/providers/database/mongodb/connection";
 import { SeriesModel } from "@/providers/database/mongodb/models/series";
 
@@ -15,7 +15,7 @@ const seriesInput = z.object({
     .max(120)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   description: z.string().trim().min(1).max(2_000),
-  accessLevel: z.enum(accessLevels).default("public"),
+  accessLevel: publicAccessLevel,
 });
 
 export async function POST(request: NextRequest) {

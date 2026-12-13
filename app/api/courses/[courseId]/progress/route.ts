@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 
-import { canCurrentUserAccessCourse } from "@/app/lib/course-access";
+import { canAccessCourse } from "@/modules/entitlement";
 import {
   isDocumentCourseComplete,
   markChapterRead,
@@ -51,11 +51,7 @@ async function findContext(courseId: string) {
 
   await connectMongo();
   const course = await CourseModel.findById(courseId);
-  if (
-    !course ||
-    (course.status !== "published" && user.role !== "admin") ||
-    !(await canCurrentUserAccessCourse(course))
-  ) {
+  if (!course || (!canAccessCourse(course) && user.role !== "admin")) {
     return null;
   }
 

@@ -6,7 +6,6 @@ const providerLabels: Array<{
 }> = [
   { key: "storage", label: "Storage" },
   { key: "email", label: "Email" },
-  { key: "payment", label: "Payment" },
   { key: "transcode", label: "Transcode" },
   { key: "observability", label: "Observability" },
 ];

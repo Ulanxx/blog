@@ -2,17 +2,14 @@ import Link from "next/link";
 import { isValidObjectId } from "mongoose";
 import { notFound } from "next/navigation";
 
-import { canCurrentUserAccessCourse } from "@/app/lib/course-access";
+import { publicCourseFilter } from "@/modules/entitlement";
 import { DocumentReader } from "@/components/document-reader";
 import { SiteHeader } from "@/components/site-header";
 import { VideoPlayer } from "@/components/video-player";
 import { sortChapters } from "@/modules/catalog/chapters";
 import { getSiteConfig } from "@/config/site.config";
-import { getFeaturesConfig } from "@/config/features.config";
-import { getPaymentProvider } from "@/providers/payment";
 import { getCurrentUser } from "@/providers/auth/session";
 import { connectMongo } from "@/providers/database/mongodb/connection";
-import { ProductModel } from "@/providers/database/mongodb/models/commerce";
 import {
   CourseChapterModel,
   CourseMaterialModel,
@@ -38,18 +35,18 @@ export default async function LearnPage({
   await connectMongo();
   const course = await CourseModel.findOne({
     _id: courseId,
-    status: "published",
+    ...publicCourseFilter,
   });
   if (!course) {
     notFound();
   }
 
-  const [series, materials, allowed] = await Promise.all([
+  const [series, materials, user] = await Promise.all([
     SeriesModel.findById(course.seriesId).lean(),
     CourseMaterialModel.find({ courseId: course._id })
       .sort({ position: 1 })
       .lean(),
-    canCurrentUserAccessCourse(course),
+    getCurrentUser().catch(() => null),
   ]);
 
   const asset = course.videoAssetId
@@ -58,68 +55,10 @@ export default async function LearnPage({
   const site = getSiteConfig();
   const isDocument = course.contentType === "document";
 
-  // 文档课：取章节元数据 + 仅试读章正文（付费章正文绝不进 SSR）。
-  let chapters: Array<{
-    chapterId: string;
-    title: string;
-    position: number;
-    isPreview: boolean;
-  }> = [];
-  const previewBodies: Record<string, string> = {};
-  let lockedProduct: {
-    id: string;
-    title: string;
-    description: string;
-    amountInMinorUnits: number;
-    currency: "CNY";
-    entitlementType: string;
-    durationDays: number | null;
-  } | null = null;
-  let signedIn = false;
-  let paymentMethods: string[] = [];
-
-  if (isDocument) {
-    const rawChapters = await CourseChapterModel.find({
-      courseId: course._id,
-    }).lean();
-    const sorted = sortChapters(rawChapters);
-    chapters = sorted.map((chapter) => ({
-      chapterId: chapter._id.toString(),
-      title: chapter.title,
-      position: chapter.position,
-      isPreview: chapter.isPreview,
-    }));
-    // 只把试读章正文放进页面。付费章正文由客户端向鉴权 API 拉取。
-    for (const chapter of sorted) {
-      if (chapter.isPreview) {
-        previewBodies[chapter._id.toString()] = chapter.body;
-      }
-    }
-
-    // 付费墙内嵌购买：找到指向本课程的单课商品。
-    const user = await getCurrentUser().catch(() => null);
-    signedIn = user !== null;
-    paymentMethods = [...getPaymentProvider().supportedMethods];
-    const features = getFeaturesConfig();
-    if (features.singleCoursePurchase) {
-      const product = await ProductModel.findOne({
-        entitlementType: "course",
-        entitlementTargetId: course._id.toString(),
-        active: true,
-      }).lean();
-      if (product) {
-        lockedProduct = {
-          id: product.sku,
-          title: product.title,
-          description: product.description,
-          amountInMinorUnits: product.amountInMinorUnits,
-          currency: product.currency,
-          entitlementType: product.entitlementType,
-          durationDays: product.entitlementDurationDays,
-        };
-      }
-    }
-  }
+  const chapters = isDocument
+    ? sortChapters(await CourseChapterModel.find({ courseId: course._id }).lean())
+        .map(({ _id, title, body }) => ({ chapterId: _id.toString(), title, body }))
+    : [];
 
   return (
     <>
@@ -127,9 +66,9 @@ export default async function LearnPage({
       <main className="page-shell py-12">
         <Link
           className="focus-ring rounded-md text-sm text-[var(--color-muted)] hover:text-[var(--color-ink)]"
-          href="/courses"
+          href="/docs"
         >
-          返回课程
+          返回文档
         </Link>
 
         <div
@@ -155,26 +94,8 @@ export default async function LearnPage({
                 <DocumentReader
                   chapters={chapters}
                   courseId={course._id.toString()}
-                  hasAccess={allowed}
-                  lockedProductId={lockedProduct?.id ?? null}
-                  paymentMethods={paymentMethods}
-                  previewBodies={previewBodies}
-                  products={lockedProduct ? [lockedProduct] : []}
-                  signedIn={signedIn}
+                  signedIn={user !== null}
                 />
-              ) : !allowed ? (
-                <div className="surface p-8">
-                  <h2 className="text-xl font-semibold">这节课需要有效权益</h2>
-                  <p className="mt-2 text-[var(--color-muted)]">
-                    登录后系统会检查全站会员或单课购买记录。
-                  </p>
-                  <Link
-                    className="focus-ring mt-5 inline-block rounded-lg bg-[var(--color-accent)] px-4 py-2.5 font-semibold text-[var(--color-accent-ink)]"
-                    href={`/login?next=/learn/${courseId}`}
-                  >
-                    登录
-                  </Link>
-                </div>
               ) : asset?.status === "ready" ? (
                 <VideoPlayer
                   assetId={asset._id.toString()}
@@ -192,15 +113,11 @@ export default async function LearnPage({
             </div>
           </article>
 
-          {!isDocument ? (
+          {!isDocument || materials.length > 0 ? (
             <aside>
               <div className="surface p-5">
                 <h2 className="font-semibold">课程资料</h2>
-                {!allowed ? (
-                  <p className="mt-3 text-sm text-[var(--color-muted)]">
-                    获得课程权益后显示资料。
-                  </p>
-                ) : materials.length === 0 ? (
+                {materials.length === 0 ? (
                   <p className="mt-3 text-sm text-[var(--color-muted)]">暂无资料</p>
                 ) : (
                   <div className="mt-4 grid gap-2">

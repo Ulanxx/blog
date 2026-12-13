@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  canReadChapter,
   isDocumentCourseComplete,
   markChapterRead,
   sortChapters,
@@ -15,22 +14,6 @@ describe("sortChapters", () => {
       { position: 1, isPreview: false, id: "b" },
     ]);
     expect(sorted.map((c) => c.position)).toEqual([0, 1, 2]);
-  });
-});
-
-describe("canReadChapter", () => {
-  it("试读章对未授权用户也公开", () => {
-    expect(canReadChapter({ position: 0, isPreview: true }, false)).toBe(true);
-  });
-
-  it("付费章对未授权用户不可读", () => {
-    expect(canReadChapter({ position: 1, isPreview: false }, false)).toBe(
-      false,
-    );
-  });
-
-  it("付费章对已授权用户可读", () => {
-    expect(canReadChapter({ position: 1, isPreview: false }, true)).toBe(true);
   });
 });
 

@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { NextResponse, type NextRequest } from "next/server";
 import { isValidObjectId } from "mongoose";
 
-import { canCurrentUserAccessCourse } from "@/app/lib/course-access";
+import { publicCourseFilter } from "@/modules/entitlement";
 import { parseByteRange } from "@/modules/media/range";
 import { connectMongo } from "@/providers/database/mongodb/connection";
 import { MediaAssetModel } from "@/providers/database/mongodb/models/media";
@@ -22,25 +22,18 @@ export async function GET(
   }
 
   await connectMongo();
-  const [asset, courses] = await Promise.all([
+  const [asset, course] = await Promise.all([
     MediaAssetModel.findById(assetId),
-    CourseModel.find({ videoAssetId: assetId, status: "published" }),
+    CourseModel.exists({ videoAssetId: assetId, ...publicCourseFilter }),
   ]);
 
   if (
     !asset ||
-    courses.length === 0 ||
+    !course ||
     asset.status !== "ready" ||
     asset.kind !== "video"
   ) {
     return NextResponse.json({ error: "媒体不存在" }, { status: 404 });
-  }
-
-  const accessDecisions = await Promise.all(
-    courses.map((course) => canCurrentUserAccessCourse(course)),
-  );
-  if (!accessDecisions.some(Boolean)) {
-    return NextResponse.json({ error: "无权播放此课程" }, { status: 403 });
   }
 
   const storage = getStorageProvider();

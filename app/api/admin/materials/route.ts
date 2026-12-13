@@ -3,7 +3,7 @@ import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 
 import { authorizeAdminMutation } from "@/app/lib/admin-api";
-import { accessLevels } from "@/modules/catalog";
+import { publicAccessLevel } from "@/modules/entitlement";
 import { connectMongo } from "@/providers/database/mongodb/connection";
 import { CourseMaterialModel } from "@/providers/database/mongodb/models/learning";
 import { MediaAssetModel } from "@/providers/database/mongodb/models/media";
@@ -14,7 +14,7 @@ const materialInput = z.object({
   mediaAssetId: z.string().refine(isValidObjectId),
   title: z.string().trim().min(1).max(120),
   position: z.number().int().min(0).max(10_000),
-  accessLevel: z.enum(accessLevels),
+  accessLevel: publicAccessLevel,
 });
 
 export async function POST(request: NextRequest) {

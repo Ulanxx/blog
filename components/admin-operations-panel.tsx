@@ -8,17 +8,11 @@ interface OperationsSummary {
     users: number;
     courses: number;
     publishedCourses: number;
-    orders: number;
-    paidOrders: number;
-    activeEntitlements: number;
     media: number;
     failedMedia: number;
     progress: number;
     completedProgress: number;
     openFailures: number;
-    failedPaymentEvents: number;
-    revenueInMinorUnits: number;
-    currency: string;
   };
   providers: Record<string, { provider: string; status: string }>;
 }
@@ -42,8 +36,6 @@ const metricLabels: Array<
 > = [
   ["users", "用户"],
   ["courses", "课程"],
-  ["orders", "订单"],
-  ["activeEntitlements", "有效权益"],
   ["media", "媒体"],
   ["progress", "学习记录"],
 ];
@@ -167,13 +159,8 @@ export function AdminOperationsPanel() {
           <article className="surface p-5">
             <p className="font-semibold">关键结果</p>
             <p className="mt-3 text-sm text-[var(--color-muted)]">
-              已发布 {summary.metrics.publishedCourses} 门课程 · 支付成功{" "}
-              {summary.metrics.paidOrders} 笔 · 完课{" "}
+              已发布 {summary.metrics.publishedCourses} 门课程 · 完课{" "}
               {summary.metrics.completedProgress} 条
-            </p>
-            <p className="mt-2 text-sm text-[var(--color-muted)]">
-              履约收入 ¥
-              {(summary.metrics.revenueInMinorUnits / 100).toFixed(2)}
             </p>
           </article>
           <article className="surface p-5">
@@ -196,7 +183,7 @@ export function AdminOperationsPanel() {
         <div>
           <p className="font-semibold">统一失败队列</p>
           <p className="mt-1 text-sm text-[var(--color-muted)]">
-            支付、转码、邮件和存储故障会在此聚合；重复故障累计次数。
+            转码、邮件和存储故障会在此聚合；重复故障累计次数。
           </p>
         </div>
         <p className="font-mono text-xs text-[var(--color-muted)]">

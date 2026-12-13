@@ -1,67 +1,28 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-
-import { CheckoutPanel } from "@/components/checkout-panel";
 
 interface ChapterMeta {
   chapterId: string;
   title: string;
-  position: number;
-  isPreview: boolean;
+  body: string;
 }
 
-interface ProductView {
-  id: string;
-  title: string;
-  description: string;
-  amountInMinorUnits: number;
-  currency: "CNY";
-  entitlementType: string;
-  durationDays: number | null;
-}
-
-/**
- * 文档课阅读器。试读章正文由服务端随页面注入（公开内容，利于 SEO）；
- * 付费章正文在客户端按需向鉴权 API 拉取——未授权得到 403，渲染付费墙，
- * 正文一个字都不会提前出现在页面里。
- */
 export function DocumentReader({
   courseId,
   chapters,
-  previewBodies,
-  hasAccess,
   signedIn,
-  products,
-  paymentMethods,
-  lockedProductId,
 }: {
   courseId: string;
   chapters: ChapterMeta[];
-  /** 仅试读章的正文，键为 chapterId。付费章正文永远不在其中。 */
-  previewBodies: Record<string, string>;
-  hasAccess: boolean;
   signedIn: boolean;
-  products: ProductView[];
-  paymentMethods: string[];
-  lockedProductId: string | null;
 }) {
-  const router = useRouter();
   const [activeId, setActiveId] = useState(chapters[0]?.chapterId ?? "");
-  const [bodyCache, setBodyCache] = useState<Record<string, string>>({});
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(false);
-  const [denied, setDenied] = useState(false);
-
   const active = useMemo(
     () => chapters.find((chapter) => chapter.chapterId === activeId),
     [chapters, activeId],
   );
-
-  const activeBody = active
-    ? (previewBodies[active.chapterId] ?? bodyCache[active.chapterId] ?? null)
-    : null;
 
   const markRead = useCallback(
     (chapterId: string) => {
@@ -79,48 +40,8 @@ export function DocumentReader({
   );
 
   useEffect(() => {
-    if (!active) {
-      return;
-    }
-    // 试读章正文已在 SSR 注入，直接标记已读。
-    if (active.isPreview) {
-      markRead(active.chapterId);
-      return;
-    }
-    // 已授权但正文未缓存：向鉴权 API 拉取。
-    if (hasAccess && !bodyCache[active.chapterId]) {
-      setLoading(true);
-      setDenied(false);
-      void fetch(`/api/chapters/${active.chapterId}`, { cache: "no-store" })
-        .then(async (response) => {
-          if (response.status === 403) {
-            setDenied(true);
-            return;
-          }
-          if (!response.ok) {
-            return;
-          }
-          const payload = (await response.json()) as { body: string };
-          setBodyCache((prev) => ({
-            ...prev,
-            [active.chapterId]: payload.body,
-          }));
-          markRead(active.chapterId);
-        })
-        .catch(() => undefined)
-        .finally(() => setLoading(false));
-      return;
-    }
-    // 未授权点进付费章：显示付费墙。
-    if (!hasAccess) {
-      setDenied(true);
-    }
-  }, [active, hasAccess, bodyCache, markRead]);
-
-  function selectChapter(chapterId: string) {
-    setActiveId(chapterId);
-    setDenied(false);
-  }
+    if (active) markRead(active.chapterId);
+  }, [active, markRead]);
 
   const activeIndex = chapters.findIndex((c) => c.chapterId === activeId);
   const previous = activeIndex > 0 ? chapters[activeIndex - 1] : null;
@@ -144,7 +65,7 @@ export function DocumentReader({
                       ? "bg-[var(--color-accent)] font-bold text-[var(--color-accent-ink)]"
                       : "hover:bg-[var(--color-surface)]"
                   }`}
-                  onClick={() => selectChapter(chapter.chapterId)}
+                  onClick={() => setActiveId(chapter.chapterId)}
                   type="button"
                 >
                   <span className="font-mono text-xs tabular-nums">
@@ -153,11 +74,6 @@ export function DocumentReader({
                   <span className="flex-1 text-sm leading-5">
                     {chapter.title}
                   </span>
-                  {chapter.isPreview ? (
-                    <span className="eyebrow whitespace-nowrap text-[var(--accent-readable)]">
-                      试读
-                    </span>
-                  ) : null}
                   {isRead ? (
                     <span aria-label="已读" className="text-xs">
                       ✓
@@ -170,7 +86,7 @@ export function DocumentReader({
         </ol>
       </nav>
 
-      {/* 当前章正文 / 付费墙 */}
+      {/* 当前章正文 */}
       <article>
         {active ? (
           <>
@@ -178,40 +94,9 @@ export function DocumentReader({
               {active.title}
             </h2>
 
-            {denied && !hasAccess ? (
-              <div className="mt-8 border-t-2 border-[var(--color-rule)] pt-8">
-                <p className="eyebrow text-[var(--accent-readable)]">付费内容</p>
-                <h3 className="mt-4 text-2xl font-bold">
-                  这一章需要购买后才能阅读
-                </h3>
-                <p className="mt-3 max-w-[32rem] leading-7 text-[var(--color-muted)]">
-                  试读内容到此为止。购买本课程即可解锁全部 {chapters.length}{" "}
-                  章，并同步保存你的阅读进度。
-                </p>
-                {lockedProductId ? (
-                  <div className="mt-4 max-w-[36rem]">
-                    <CheckoutPanel
-                      lockedProductId={lockedProductId}
-                      onFulfilled={() => router.refresh()}
-                      paymentMethods={paymentMethods}
-                      products={products}
-                      signedIn={signedIn}
-                    />
-                  </div>
-                ) : (
-                  <a
-                    className="focus-ring mt-6 inline-block bg-[var(--color-ink)] px-6 py-3 font-bold text-[var(--color-paper)]"
-                    href="/pricing"
-                  >
-                    去购买
-                  </a>
-                )}
-              </div>
-            ) : loading ? (
-              <p className="mt-8 text-[var(--color-muted)]">正在加载正文…</p>
-            ) : activeBody !== null ? (
+            {active.body ? (
               <div className="mt-8">
-                <ChapterMarkdown body={activeBody} />
+                <ChapterMarkdown body={active.body} />
               </div>
             ) : (
               <p className="mt-8 text-[var(--color-muted)]">这一章暂时没有内容。</p>
@@ -222,7 +107,7 @@ export function DocumentReader({
               {previous ? (
                 <button
                   className="focus-ring group py-3 text-left"
-                  onClick={() => selectChapter(previous.chapterId)}
+                  onClick={() => setActiveId(previous.chapterId)}
                   type="button"
                 >
                   <span className="eyebrow text-[var(--color-muted)]">上一章</span>
@@ -236,7 +121,7 @@ export function DocumentReader({
               {next ? (
                 <button
                   className="focus-ring group py-3 text-left sm:text-right"
-                  onClick={() => selectChapter(next.chapterId)}
+                  onClick={() => setActiveId(next.chapterId)}
                   type="button"
                 >
                   <span className="eyebrow text-[var(--color-muted)]">下一章</span>
