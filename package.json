@@ -21,7 +21,7 @@
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
-    "@next/env": "15.5.29",
+    "@next/env": "16.5.1",
     "@next/mdx": "^16.2.12",
     "@types/mdx": "^2.0.14",
     "@zmzai/db": "https://codeload.github.com/zmzai-cloud/zmzai-packages/tar.gz/refs/tags/db-v0.1.1",
