@@ -75,7 +75,7 @@ DeepSeek 官方 2026 年 8 月开源的 dsh：定位不是 coding agent，而是
 
 ## 执行纪律（延续前两部）
 
-- 教程在 `muzhi/docs/tutorial-harness/`，沙箱在 `.research/mini-agent/`；
+- 教程在 `blog/docs/tutorial-harness/`，沙箱在 `.research/mini-agent/`；
 - 每期：写一期教程 → 沙箱照原文实现 → tsc + 确定性测试 + 真实 LLM 实跑 → 发现偏差修教程（实测输出回填）；
 - 引用真实 harness 的机制必须有出处（源码路径 / 配置文件 / 官方文档），不凭印象写；
 - 教程中引用本机配置时一律脱敏（token、密钥、内部域名不落进正文）；

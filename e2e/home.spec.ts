@@ -115,7 +115,7 @@ test("shows operational metrics, failure queue and protected data export", async
   const exported = await page.request.get("/api/admin/export");
   expect(exported.ok()).toBe(true);
   expect(exported.headers()["content-disposition"]).toContain(
-    "muzhi-admin-export",
+    "blog-admin-export",
   );
   const exportBody = await exported.text();
   expect(exportBody).toContain('"schemaVersion": "1"');
