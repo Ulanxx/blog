@@ -24,11 +24,11 @@
 
 ```bash
 git status --short
-git tag -a v0.1.0 -m "mdldm Knowledge Kit v0.1.0"
+git tag -a v0.1.0 -m "ZMZAI Blog v0.1.0"
 git push origin main --follow-tags
 gh release create v0.1.0 \
-  --repo Ulanxx/muzhi-knowledge-kit \
-  --title "mdldm Knowledge Kit v0.1.0" \
+  --repo Ulanxx/blog \
+  --title "ZMZAI Blog v0.1.0" \
   --notes-file RELEASE_NOTES.md
 ```
 

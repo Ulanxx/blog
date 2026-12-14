@@ -3,7 +3,7 @@
  * 结构：复用第一部系列（build-coding-agent-framework）+ 1 门 document 课程 + 8 个 chapter。
  * 全部免费（accessLevel: public，全章可读）。
  *
- * 运行：cd muzhi && npx tsx scripts/seed-agent-course-advanced.ts
+ * 运行：cd blog && npx tsx scripts/seed-agent-course-advanced.ts
  * 幂等：重复跑会 findOneAndUpdate 更新，不重复创建。系列已存在则不动（第一部脚本管）。
  */
 import { promises as fs } from "node:fs";

@@ -3,7 +3,7 @@
  * 结构：复用「从零造一个 Coding Agent 框架」系列（第三部，position 2）+ 1 门 document 课程 + 10 个 chapter。
  * 全部免费（accessLevel: public，全章 isPreview: true）。
  *
- * 运行：cd muzhi && npx tsx scripts/seed-harness-course.ts [env文件，默认 .env.local]
+ * 运行：cd blog && npx tsx scripts/seed-harness-course.ts [env文件，默认 .env.local]
  * 入库 HK 生产：npx tsx scripts/seed-harness-course.ts .env.production.local
  * 幂等：重复跑会 findOneAndUpdate 更新，不重复创建。系列已存在则不动（第一部脚本管）。
  */
