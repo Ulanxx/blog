@@ -1,8 +1,8 @@
 # ZMZAI Blog · Ulanxx
 
-[![CI](https://github.com/Ulanxx/muzhi/actions/workflows/ci.yml/badge.svg)](https://github.com/Ulanxx/muzhi/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Ulanxx/muzhi/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ulanxx/muzhi/actions/workflows/codeql.yml)
-[![Release](https://img.shields.io/github/v/release/Ulanxx/muzhi)](https://github.com/Ulanxx/muzhi/releases/latest)
+[![CI](https://github.com/Ulanxx/blog/actions/workflows/ci.yml/badge.svg)](https://github.com/Ulanxx/blog/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Ulanxx/blog/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ulanxx/blog/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/Ulanxx/blog)](https://github.com/Ulanxx/blog/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ZMZAI Blog 的文章、课程和资料永久免费，访客无需注册即可学习。登录后可以跨设备同步学习进度。
@@ -85,8 +85,8 @@ ZMZAI Blog 的文章、课程和资料永久免费，访客无需注册即可学
 ## 快速启动
 
 ```bash
-git clone https://github.com/Ulanxx/muzhi.git
-cd muzhi
+git clone https://github.com/Ulanxx/blog.git
+cd blog
 pnpm install --frozen-lockfile
 cp .env.example .env.local
 openssl rand -hex 32

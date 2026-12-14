@@ -3,7 +3,7 @@
  * 结构：1 个 series（"从零造 Agent 框架"）+ 1 门 document 课程 + 8 个 chapter。
  * 全部免费（accessLevel: public，全章可读）。
  *
- * 运行：cd muzhi && npx tsx scripts/seed-agent-course.ts
+ * 运行：cd blog && npx tsx scripts/seed-agent-course.ts
  * 幂等：重复跑会 findOneAndUpdate 更新，不重复创建。
  */
 import { promises as fs } from "node:fs";
