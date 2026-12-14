@@ -218,4 +218,4 @@ mini-agent 用什么跑 LLM？两个选项：
 1. **8 期的划分和顺序** OK 吗？要不要增删/调整？
 2. **难度曲线**（3-4 期是高峰）能接受吗？要不要把第 4 期拆成两期降低密度？
 3. **LLM 接入用方案 A（直连）** 可以吗？
-4. 确认后我从**第 1 期**开始写，每期一个独立 md 文件放 `muzhi/content/blog/` 或 `muzhi/docs/tutorial/`。
+4. 确认后我从**第 1 期**开始写，每期一个独立 md 文件放 `blog/content/blog/` 或 `blog/docs/tutorial/`。

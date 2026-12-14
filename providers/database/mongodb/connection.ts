@@ -9,15 +9,15 @@ interface MongooseCache {
 }
 
 declare global {
-  var muzhiMongooseCache: MongooseCache | undefined;
+  var blogMongooseCache: MongooseCache | undefined;
 }
 
-const cache: MongooseCache = global.muzhiMongooseCache ?? {
+const cache: MongooseCache = global.blogMongooseCache ?? {
   connection: null,
   promise: null,
 };
 
-global.muzhiMongooseCache = cache;
+global.blogMongooseCache = cache;
 
 export async function connectMongo(): Promise<typeof mongoose> {
   if (cache.connection) {

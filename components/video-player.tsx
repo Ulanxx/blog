@@ -30,7 +30,7 @@ export function VideoPlayer({
     }
     const player: HTMLVideoElement = currentPlayer;
 
-    const localKey = `muzhi-progress:${courseId}`;
+    const localKey = `blog-progress:${courseId}`;
 
     async function loadProgress() {
       let saved: SavedProgress | null = null;
@@ -43,7 +43,10 @@ export function VideoPlayer({
         saved = payload.progress;
         setStatus("已连接账号学习进度");
       } else {
-        const local = window.localStorage.getItem(localKey);
+        // 已有访客的进度仍可读取，后续保存使用新键。
+        const local =
+          window.localStorage.getItem(localKey) ??
+          window.localStorage.getItem(`muzhi-progress:${courseId}`);
         saved = local ? (JSON.parse(local) as SavedProgress) : null;
       }
 

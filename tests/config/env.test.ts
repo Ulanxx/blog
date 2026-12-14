@@ -37,7 +37,7 @@ describe("environment configuration", () => {
       NODE_ENV: "production",
       APP_URL: "https://courses.example.com",
       MONGODB_URI:
-        "mongodb+srv://demo.invalid.example/muzhi_knowledge",
+        "mongodb+srv://demo.invalid.example/blog_knowledge",
       AUTH_SECRET: "a-secure-production-value-with-more-than-32-characters",
     });
 
@@ -79,7 +79,7 @@ describe("environment configuration", () => {
     const env = parseEnv({
       NODE_ENV: "development",
       OBSERVABILITY_PROVIDER: "webhook",
-      OBSERVABILITY_WEBHOOK_URL: "https://alerts.example.com/muzhi",
+      OBSERVABILITY_WEBHOOK_URL: "https://alerts.example.com/blog",
       OBSERVABILITY_WEBHOOK_SECRET: "a-test-secret-with-enough-length",
     });
     expect(env.OBSERVABILITY_PROVIDER).toBe("webhook");
@@ -93,7 +93,7 @@ describe("environment configuration", () => {
         AUTH_SECRET:
           "a-secure-production-value-with-more-than-32-characters",
         OBSERVABILITY_PROVIDER: "webhook",
-        OBSERVABILITY_WEBHOOK_URL: "http://alerts.example.com/muzhi",
+        OBSERVABILITY_WEBHOOK_URL: "http://alerts.example.com/blog",
         OBSERVABILITY_WEBHOOK_SECRET: "a-test-secret-with-enough-length",
       }),
     ).toThrow(/OBSERVABILITY_WEBHOOK_URL 必须使用 HTTPS/);
