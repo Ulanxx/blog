@@ -9,7 +9,7 @@ name: deploy
   workflow_dispatch: {}
 
 env:
-  APP_NAME: muzhi
+  APP_NAME: blog
   HK_HOST: 149.88.84.189
   HK_USER: root
 

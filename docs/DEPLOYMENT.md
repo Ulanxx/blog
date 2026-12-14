@@ -1,6 +1,14 @@
 # 生产部署与第三方 Provider
 
-本文是 README 部署章节的扩展说明。当前推荐组合是：
+## ZMZAI Blog
+
+GitHub Actions 从 main 构建，使用 `blog` 调用部署接收器的 `envget`、`store` 和 `deploy`。PM2 进程名也为 `blog`。排查部署时先用 `receive-deploy.sh status blog` 核对版本，再检查 `/api/health?deep=1` 和公开文章。
+
+服务名仅用于定位运行目录、环境文件和发布版本。更名或回滚时沿用现有数据库连接、对象存储、Cookie 名和签名配置，不要重新初始化数据库或写入演示数据。
+
+## 其他部署选项
+
+自建环境也可以使用以下组合。
 
 ```text
 Vercel（Next.js）
