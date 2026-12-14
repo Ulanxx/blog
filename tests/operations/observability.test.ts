@@ -61,7 +61,7 @@ describe("operations observability", () => {
       },
     );
     const reporter = new WebhookErrorReporter({
-      url: "https://alerts.example.com/muzhi",
+      url: "https://alerts.example.com/blog",
       secret: "test-webhook-secret",
       fetcher: fetcher as typeof fetch,
     });
@@ -81,7 +81,7 @@ describe("operations observability", () => {
 
     expect(fetcher).toHaveBeenCalledOnce();
     const [{ url, request }] = calls;
-    expect(url).toBe("https://alerts.example.com/muzhi");
+    expect(url).toBe("https://alerts.example.com/blog");
     expect(request?.method).toBe("POST");
     expect(request?.headers).toMatchObject({
       "X-Muzhi-Timestamp": expect.any(String),

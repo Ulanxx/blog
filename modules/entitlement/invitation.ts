@@ -4,7 +4,7 @@ import { hashOpaqueToken } from "@/modules/identity/credentials";
 
 export function generateInvitationCode(): string {
   const value = randomBytes(9).toString("base64url").toUpperCase();
-  return `MUZHI-${value}`;
+  return `BLOG-${value}`;
 }
 
 export function normalizeInvitationCode(code: string): string {

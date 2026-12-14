@@ -106,7 +106,7 @@ async function main() {
   if (!videoAsset || !(await storage.exists(videoObjectKey))) {
     const temporaryVideo = path.join(
       os.tmpdir(),
-      `muzhi-demo-${process.pid}.mp4`,
+      `blog-demo-${process.pid}.mp4`,
     );
     const ffmpeg = spawnSync(
       "ffmpeg",
