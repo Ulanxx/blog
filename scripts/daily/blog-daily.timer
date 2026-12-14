@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily AI reading list at 09:00 China time
+
+[Timer]
+OnBootSec=4min
+OnCalendar=*-*-* 09:00:00 Asia/Shanghai
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

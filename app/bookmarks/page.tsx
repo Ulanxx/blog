@@ -4,6 +4,8 @@ import { getSiteConfig } from "@/config/site.config";
 import { dailySources, isDailyPost, listPosts } from "@/modules/blog";
 import { uniqueBookmarks } from "@/modules/blog/bookmarks";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: "书签" };
 
 export default async function BookmarksPage() {

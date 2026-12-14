@@ -1,3 +1,4 @@
+import type { DailyItem } from "./server-daily";
 import { z } from "zod";
 
 /**
@@ -18,6 +19,7 @@ export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>;
 
 export interface Post extends PostFrontmatter {
   slug: string;
+  dailyItems?: DailyItem[];
 }
 
 /**

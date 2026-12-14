@@ -1,3 +1,4 @@
+import { serverDailies } from "./server-daily";
 import { sourcesFromMarkdown } from "./bookmarks";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -22,7 +23,7 @@ export async function listPosts(): Promise<Post[]> {
   try {
     fileNames = await fs.readdir(BLOG_CONTENT_DIR);
   } catch {
-    return [];
+    fileNames = [];
   }
 
   const posts = await Promise.all(
@@ -41,7 +42,8 @@ export async function listPosts(): Promise<Post[]> {
   );
 
   const valid = posts.filter((post): post is Post => post !== null);
-  return sortPostsByDateDesc(filterPublishedPosts(valid));
+  const live = await serverDailies(new Set(fileNames.map((name) => name.replace(/\.mdx$/, ""))));
+  return sortPostsByDateDesc(filterPublishedPosts([...valid, ...live]));
 }
 
 export function isOriginal(post: Post): boolean {
@@ -60,6 +62,7 @@ export async function listRecentPosts(count: number): Promise<Post[]> {
 
 export async function dailySources(post: Post) {
   if (!isDailyPost(post)) return [];
+  if (post.dailyItems) return post.dailyItems.map(({ title, href, category, date }) => ({ title, href, category, date }));
   const source = await fs.readFile(path.join(BLOG_CONTENT_DIR, post.slug + ".mdx"), "utf8");
   return sourcesFromMarkdown(matter(source).content);
 }
