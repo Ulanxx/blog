@@ -15,10 +15,7 @@ interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  const posts = await listPosts();
-  return posts.map((post) => ({ slug: post.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -52,9 +49,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     notFound();
   }
 
-  const { default: PostContent } = await import(
+  const PostContent = post.dailyItems ? null : (await import(
     `@/content/blog/${slug}.mdx`
-  );
+  )).default;
 
   const daily = isDailyPost(post);
   const sources = await dailySources(post);
@@ -85,7 +82,17 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             </div>
             <p className="standfirst">{post.summary}</p>
             <ReadingTools key={slug} mobile />
-            <div className="prose"><PostContent components={daily ? { a: SourceLink } : {}} /></div>
+            <div className="prose">
+              {PostContent ? <PostContent components={daily ? { a: SourceLink } : {}} /> :
+                post.dailyItems?.map((item, i) => (
+                  <section key={item.href}>
+                    <h2>{String(i + 1).padStart(2, "0")}　{item.heading}</h2>
+                    <p><SourceLink href={item.href}>{item.title}</SourceLink> · {item.date} · {item.category}</p>
+                    <p>{item.body}</p>
+                    <p><strong>动手试试。</strong>{item.advice}</p>
+                  </section>
+                ))}
+            </div>
           </article>
           <nav className="adjacent" aria-label="相邻文章">
             {older && <Link href={"/blog/" + older.slug}><small>← {daily ? "上一期" : "上一篇"}</small>{titleOf(older)}</Link>}

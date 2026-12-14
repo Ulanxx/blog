@@ -6,6 +6,8 @@ import { titleOf } from "@/components/post-list";
 import { getSiteConfig } from "@/config/site.config";
 import { isDailyPost, listPosts } from "@/modules/blog";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = { title: "AI 每日精选" };
 
 export default async function DailyPage() {
