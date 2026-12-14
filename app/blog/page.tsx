@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getSiteConfig } from "@/config/site.config";
 import { isDailyPost, isOriginal, listPosts } from "@/modules/blog";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "博客" };
 
 export default async function BlogIndexPage() {

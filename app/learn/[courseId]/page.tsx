@@ -1,5 +1,6 @@
 import { BookmarkButton } from "@/components/bookmarks";
 import { describeGuide, guides, readChapter } from "@/content/guides";
+import { editorial } from "@/modules/blog/editorial";
 import Link from "next/link";
 import { isValidObjectId } from "mongoose";
 import { notFound } from "next/navigation";
@@ -60,9 +61,14 @@ export default async function LearnPage({
   const id = String(course._id);
   const guide = guides[id];
   const info = describeGuide(id, course);
+  const { revise } = await editorial();
   const chapters = isDocument
     ? sortChapters(await CourseChapterModel.find({ courseId: course._id }).lean())
-        .map((row) => ({ chapterId: row._id.toString(), ...readChapter(id, row) }))
+        .map((row) => {
+          const chapterId = row._id.toString();
+          const entry = readChapter(id, row);
+          return { chapterId, title: entry.title, body: revise("chapter:" + chapterId, entry.body) };
+        })
     : [];
 
   return (

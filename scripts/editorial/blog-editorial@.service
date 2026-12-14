@@ -1,0 +1,30 @@
+[Unit]
+Description=Run Blog editorial job %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=blog-editorial
+Group=blog-editorial
+StateDirectory=blog-editorial
+StateDirectoryMode=0755
+EnvironmentFile=/etc/blog-editorial.conf
+ExecStart=/usr/bin/python3 -Bu scripts/editorial/job.py run %i
+TimeoutStartSec=16min
+Restart=on-failure
+RestartSec=20min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=320M
+TasksMax=64
+UMask=0022

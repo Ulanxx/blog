@@ -1,3 +1,4 @@
+import { editorial } from "./editorial";
 import { serverDailies } from "./server-daily";
 import { sourcesFromMarkdown } from "./bookmarks";
 import { promises as fs } from "node:fs";
@@ -26,6 +27,7 @@ export async function listPosts(): Promise<Post[]> {
     fileNames = [];
   }
 
+  const { articles, changes, revise } = await editorial();
   const posts = await Promise.all(
     fileNames
       .filter((name) => name.endsWith(".mdx"))
@@ -35,13 +37,25 @@ export async function listPosts(): Promise<Post[]> {
           path.join(BLOG_CONTENT_DIR, fileName),
           "utf8",
         );
-        const { data } = matter(raw);
+        const { data, content } = matter(raw);
         const frontmatter = parsePostFrontmatter(data, slug);
-        return frontmatter === null ? null : { slug, ...frontmatter };
+        if (!frontmatter) return null;
+        const post: Post = { slug, ...frontmatter };
+        if (!isDailyPost(post) && changes.has("post:" + slug)) {
+          const updated = revise("post:" + slug, content);
+          if (updated !== content) post.markdown = updated;
+        }
+        return post;
       }),
   );
 
   const valid = posts.filter((post): post is Post => post !== null);
+  for (const post of articles) {
+    if (!fileNames.includes(post.slug + ".mdx")) {
+      post.markdown = revise("post:" + post.slug, post.markdown!);
+      valid.push(post);
+    }
+  }
   const live = await serverDailies(new Set(fileNames.map((name) => name.replace(/\.mdx$/, ""))));
   return sortPostsByDateDesc(filterPublishedPosts([...valid, ...live]));
 }

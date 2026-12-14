@@ -19,6 +19,7 @@ export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>;
 
 export interface Post extends PostFrontmatter {
   slug: string;
+  markdown?: string;
   dailyItems?: DailyItem[];
 }
 

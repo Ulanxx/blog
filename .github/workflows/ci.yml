@@ -27,6 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: python3 -B scripts/daily/test_daily.py
+      - run: python3 -B scripts/editorial/test_job.py
       - run: npm run check-config
       - run: npm run check
       - run: npm run release:audit
