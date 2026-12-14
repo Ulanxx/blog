@@ -36,7 +36,7 @@ export async function PATCH(
   const chapter = await CourseChapterModel.findByIdAndUpdate(
     chapterId,
     { $set: parsed.data },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!chapter) {
     return NextResponse.json({ error: "章节不存在" }, { status: 404 });

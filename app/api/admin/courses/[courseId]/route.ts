@@ -47,7 +47,7 @@ export async function PATCH(
   const course = await CourseModel.findByIdAndUpdate(
     courseId,
     { $set: parsed.data },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!course) {
     return NextResponse.json({ error: "课时不存在" }, { status: 404 });

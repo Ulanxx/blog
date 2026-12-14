@@ -95,7 +95,7 @@ async function main() {
       },
       $setOnInsert: { slug: SERIES_SLUG },
     },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   );
   console.log(`✓ 系列：${series.title} (${series._id})`);
 
@@ -119,7 +119,7 @@ async function main() {
         videoAssetId: null,
       },
     },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   );
   console.log(`✓ 课程：${course.title} (${course._id})`);
 
@@ -141,7 +141,7 @@ async function main() {
           position: i,
         },
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: "after", runValidators: true },
     );
     console.log(`✓ 第 ${i + 1} 章：${meta.title}（${body.length} 字符）`);
   }

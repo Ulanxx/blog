@@ -44,7 +44,7 @@ async function main() {
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     },
   );
@@ -91,7 +91,7 @@ async function main() {
       },
       {
         upsert: true,
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -153,7 +153,7 @@ async function main() {
         },
         $setOnInsert: { objectKey: videoObjectKey },
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: "after", runValidators: true },
     );
   }
 
@@ -190,7 +190,7 @@ async function main() {
       },
       $setOnInsert: { objectKey: materialObjectKey },
     },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   );
 
   await CourseMaterialModel.findOneAndUpdate(
@@ -206,7 +206,7 @@ async function main() {
         mediaAssetId: materialAsset._id,
       },
     },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   );
 
   // 文档课示例：独立系列 + 一门文档课 + 三章。
@@ -221,7 +221,7 @@ async function main() {
       },
       $setOnInsert: { slug: "ai-playbook-series" },
     },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   );
 
   const docCourse = await CourseModel.findOneAndUpdate(
@@ -242,7 +242,7 @@ async function main() {
         videoAssetId: null,
       },
     },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   );
 
   const docChapters = [
@@ -312,7 +312,7 @@ async function main() {
           position: chapter.position,
         },
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: "after", runValidators: true },
     );
   }
 

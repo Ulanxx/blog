@@ -76,7 +76,7 @@ export async function reportOperationalFailure(
         },
         $inc: { occurrenceCount: 1 },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: false },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: false },
     );
     occurrenceCount = record.occurrenceCount;
     recordId = record._id.toString();

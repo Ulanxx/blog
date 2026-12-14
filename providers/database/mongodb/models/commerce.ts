@@ -57,8 +57,8 @@ const productSchema = new Schema<ProductRecord>(
       type: String,
       default: null,
       validate: {
-        validator(this: ProductRecord, value: string | null) {
-          return this.entitlementType === "membership"
+        validator(this: { get(path: string): unknown }, value: string | null) {
+          return this.get("entitlementType") === "membership"
             ? value === null
             : typeof value === "string" && value.length > 0;
         },

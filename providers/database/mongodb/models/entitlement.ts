@@ -31,8 +31,8 @@ const entitlementSchema = new Schema<EntitlementRecord>(
       type: String,
       default: null,
       validate: {
-        validator(this: EntitlementRecord, value: string | null) {
-          return this.type === "membership"
+        validator(this: { get(path: string): unknown }, value: string | null) {
+          return this.get("type") === "membership"
             ? value === null
             : typeof value === "string" && value.length > 0;
         },

@@ -147,7 +147,7 @@ export async function verifyEmailToken(token: string): Promise<boolean> {
       usedAt: null,
     },
     { $set: { usedAt: now } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!record) {
@@ -194,7 +194,7 @@ async function consumePasswordResetToken(
       usedAt: null,
     },
     { $set: { usedAt: now } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!record) {

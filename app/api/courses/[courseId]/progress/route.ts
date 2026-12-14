@@ -153,7 +153,7 @@ export async function PUT(
       },
       {
         upsert: true,
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -190,7 +190,7 @@ export async function PUT(
     },
     {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     },
   );

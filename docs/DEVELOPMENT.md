@@ -2,7 +2,7 @@
 
 ## 环境要求
 
-- Node.js 20 或更高版本，CI 使用 Node.js 22；
+- Node.js 20.19 或更高版本，CI 使用 Node.js 22；
 - npm 10 或更高版本；
 - Docker Desktop，用于启动本地 MongoDB；
 - ffmpeg，用于生成完全合成的 Demo MP4。
@@ -95,3 +95,7 @@ npm run test:e2e
 - Product、订单、支付回调、Manual/Mock/XorPay 与签名 Webhook 已实现；
 - 转码 Provider、S3 Adapter 与 Sentry Adapter 尚未实现；
 - 未完成的 OSS 直传任务会保留 `pending` MediaAsset，当前需要管理员核查或清理。
+
+## 共享数据库依赖
+
+应用与管理脚本共用 `@zmzai/db` 的模型。锁定的 db-v0.1.1 提供 import 与 require 入口，声明的 Mongoose peer 范围仍为 8.x。应用通过 npm 和 pnpm 的定向覆盖绑定同一份 Mongoose 9，使用 7.9 系列 MongoDB 驱动。共享包声明支持 9.x 后移除覆盖并重建两份锁文件。升级时分别验证 npm ci 和 pnpm install --frozen-lockfile，在隔离库中验证 create-admin、seed-demo、登录与阅读进度。

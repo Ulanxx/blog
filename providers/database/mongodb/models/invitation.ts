@@ -33,8 +33,8 @@ const invitationSchema = new Schema<InvitationRecord>(
       type: String,
       default: null,
       validate: {
-        validator(this: InvitationRecord, value: string | null) {
-          return this.entitlementType === "membership"
+        validator(this: { get(path: string): unknown }, value: string | null) {
+          return this.get("entitlementType") === "membership"
             ? value === null
             : typeof value === "string" && value.length > 0;
         },

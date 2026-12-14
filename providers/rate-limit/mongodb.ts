@@ -16,7 +16,7 @@ export async function consumeRateLimit(
       resetAt: { $gt: now },
     },
     { $inc: { count: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!bucket) {
@@ -33,7 +33,7 @@ export async function consumeRateLimit(
           },
           $setOnInsert: { keyHash },
         },
-        { upsert: true, new: true, runValidators: true },
+        { upsert: true, returnDocument: "after", runValidators: true },
       );
     } catch (error) {
       if (

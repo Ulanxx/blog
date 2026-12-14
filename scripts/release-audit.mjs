@@ -46,14 +46,22 @@ const allowedLicenses = new Set([
   "BlueOak-1.0.0",
   "CC-BY-4.0",
   "CC0-1.0",
+  "EPL-2.0 OR GPL-3.0-or-later",
   "ISC",
   "LGPL-3.0-or-later",
   "MIT",
   "MIT,Apache2",
   "MIT-0",
   "MPL-2.0",
+  "(MPL-2.0 OR Apache-2.0)",
+  "Unlicense",
   "Python-2.0",
   "SIL OPEN FONT LICENSE",
+]);
+// 仅在锁文件缺少元数据时使用。新版本必须重新核对发布包中的许可文件。
+const reviewedLicenses = new Map([
+  ["node_modules/format@0.2.2", "MIT"], // README
+  ["node_modules/khroma@2.1.0", "MIT"], // khroma/license
 ]);
 const secretPatterns = [
   {
@@ -106,7 +114,8 @@ async function auditTextFiles(files, findings) {
       continue;
     }
 
-    if (/\/Users\/[^/\s]+|[A-Z]:\\Users\\/i.test(content)) {
+    // API 路由的 :参数 不是本机用户名。
+    if (/\/Users\/(?!:[\w]+(?:\/|\b))[^/\s]+|[A-Z]:\\Users\\/i.test(content)) {
       addFinding(findings, file, "包含本机用户绝对路径");
     }
     for (const { name, pattern } of secretPatterns) {
@@ -187,20 +196,11 @@ async function main() {
     if (!packagePath || packagePath === "") {
       continue;
     }
-    const licenses = Array.isArray(metadata.license)
-      ? metadata.license
-      : [metadata.license];
-    // 上游包在 package.json 里漏了 license 字段，但 README 明确声明了许可证。
-    // 这里按包名+版本做人工映射，并注明出处，避免误报。
-    const licenseOverrides = {
-      // format@0.2.2 的 README 声明 MIT，但 package.json 无 license 字段。
-      "node_modules/format@0.2.2": "MIT",
-    };
-    const overrideKey = `${packagePath}@${metadata.version}`;
-    if (!metadata.license && licenseOverrides[overrideKey]) {
-      continue;
-    }
-    if (!metadata.license) {
+    const license = metadata.license ?? reviewedLicenses.get(
+      packagePath + "@" + metadata.version,
+    );
+    const licenses = Array.isArray(license) ? license : [license];
+    if (!license || licenses.length === 0) {
       addFinding(findings, "package-lock.json", `${packagePath} 缺少 license`);
     } else if (licenses.some((license) => !allowedLicenses.has(license))) {
       addFinding(
