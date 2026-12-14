@@ -1,0 +1,11 @@
+[Unit]
+Description=Blog docs schedule in China time
+
+[Timer]
+OnCalendar=Wed *-*-* 10:00:00 Asia/Shanghai
+OnBootSec=5min
+Persistent=true
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

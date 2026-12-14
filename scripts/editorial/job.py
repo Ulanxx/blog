@@ -1,0 +1,219 @@
+"""Private queue and persistent once-per-slot editorial runner."""
+import argparse
+from datetime import date, datetime, timedelta
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import sys
+from tempfile import NamedTemporaryFile
+from zoneinfo import ZoneInfo
+
+from audit import audit, library, posts, verify
+from experiments import experiment
+
+ZONE = ZoneInfo("Asia/Shanghai")
+LIVE = Path(os.environ.get("BLOG_EDITORIAL_DIR", "/var/lib/blog-editorial/live"))
+PRIVATE = LIVE.parent / "private"
+TIMES = {"original": 10, "docs": 10, "review": 11}
+
+
+def scheduled(kind, day):
+    if kind == "review":
+        return day.day == 1
+    return day.weekday() in ((1, 4) if kind == "original" else (2,))
+
+
+def due(kind, now):
+    day = now.date()
+    if now.hour < TIMES[kind]:
+        day -= timedelta(days=1)
+    while not scheduled(kind, day):
+        day -= timedelta(days=1)
+    return day
+
+
+def write(path, data):
+    with NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf8") as f:
+        json.dump(data, f, ensure_ascii=False)
+        f.flush()
+        if path.parent == LIVE:
+            os.fchmod(f.fileno(), 0o644)
+        os.fsync(f.fileno())
+        os.link(f.name, path)
+    fd = os.open(path.parent, os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def check_text(value, limit, short=False):
+    if (not isinstance(value, str) or not value.strip() or len(value.encode("utf-16-le")) > 2*limit
+            or re.search(r"[\x00-\x08\x0b-\x1f]|!\[|(?i:<script|<iframe|javascript:|data:text/html)", value)
+            or (short and re.search(r"[\r\n<>]", value))):
+        raise ValueError("invalid or oversized text")
+
+
+def validate(data, kind, day):
+    if not isinstance(data, dict) or data.get("date") != day or data.get("kind") != kind:
+        raise ValueError("kind or date mismatch")
+    if kind == "original":
+        if set(data) != {"kind", "date", "title", "summary", "body"}:
+            raise ValueError("wrong article fields")
+        check_text(data["title"], 150, True)
+        check_text(data["summary"], 400, True)
+        check_text(data["body"], 30000)
+        if len(data["body"]) < 300 or not re.search(r"^## .+", data["body"], re.M):
+            raise ValueError("article needs at least 300 characters and a section")
+    else:
+        if set(data) != {"kind", "date", "changes", "report"}:
+            raise ValueError("wrong review fields")
+        check_text(data["report"], 5000)
+        if not isinstance(data["changes"], list) or len(data["changes"]) > 100:
+            raise ValueError("invalid changes")
+        for c in data["changes"]:
+            if not isinstance(c, dict) or set(c) != {"target", "before", "after"}:
+                raise ValueError("wrong revision fields")
+            target = c["target"]
+            if not (re.fullmatch(r"chapter:[a-f0-9]{24}", target) or
+                    (kind == "review" and re.fullmatch(r"post:(?!ai-daily-)[a-z0-9-]+", target))):
+                raise ValueError("disallowed target")
+            check_text(c["before"], 6000)
+            check_text(c["after"], 6000)
+            if c["before"] == c["after"]:
+                raise ValueError("empty edit")
+
+
+def prepare(kind, day, draft):
+    info = dict(source="server", date=day, kind=kind)
+    if kind == "original":
+        index = library()
+        titles = {i["title"] for i in index}
+        if draft and draft["title"] not in titles:
+            info["source"] = "codex"
+            return draft, info
+        return experiment(day, titles), info
+
+    bodies, fixes, stats = audit(kind, LIVE)
+    info.update(stats)
+    reports = sorted(PRIVATE.glob("*-" + kind + ".report"))
+    if reports:
+        previous = json.loads(reports[-1].read_text())
+        for field in ("fingerprints", "versions", "checks", "products"):
+            old = previous.get(field, {})
+            current = json.loads(json.dumps(stats[field]))
+            info[field + "_changed"] = sorted(k for k in set(current) | set(old)
+                                               if current.get(k) != old.get(k))
+    if draft:
+        info.update(source="codex", report=draft["report"])
+    edits = []
+    rejected = []
+    for c in (draft["changes"] if draft else []) + fixes:
+        target, before, after = c["target"], c["before"], c["after"]
+        body = bodies.get(target, "")
+        if (body.find(before) < 0 or body.find(before) != body.rfind(before)
+                or any(e["target"] == target and before in e["after"] for e in edits)):
+            rejected.append(target)
+            continue
+        bodies[target] = body.replace(before, after, 1)
+        edits.append(c)
+    info.update(rejected=rejected, applied=len(edits))
+    return dict(kind=kind, date=day, changes=edits), info
+
+
+def run(kind, now):
+    slot = due(kind, now)
+    if slot < date.fromisoformat(os.environ["BLOG_EDITORIAL_FROM"]):
+        print("before first scheduled slot")
+        return
+    day = slot.isoformat()
+    key = day + "-" + kind
+    dest = LIVE / (key + ".json")
+    queued = PRIVATE / (key + ".draft")
+    report = PRIVATE / (key + ".report")
+    done = PRIVATE / (key + ".done")
+    if done.exists():
+        print(key, "already verified")
+        return
+    if dest.exists():
+        data = json.loads(dest.read_text())
+    else:
+        draft = None
+        if queued.exists():
+            try:
+                item = json.loads(queued.read_text())
+                validate(item, kind, day)
+                draft = item
+            except (ValueError, KeyError, TypeError):
+                print("invalid draft; use server fallback")
+        data, info = prepare(kind, day, draft)
+        validate(data if kind == "original" else dict(data, report="checked"), kind, day)
+        if report.exists():
+            # A crash before the public link can leave a report without its issue.
+            report.replace(report.with_suffix(".interrupted"))
+        write(report, info)
+        print(key, info["source"], "checked", len(info.get("fingerprints", {})),
+              "applied", info.get("applied", 0), "rejected", info.get("rejected", []))
+        write(dest, data)
+    verify(kind, LIVE, data)
+    write(done, {"verified": datetime.now(ZONE).isoformat()})
+    print(key, "verified")
+
+
+def intake(mode, kind, now):
+    day = now.date().isoformat()
+    key = day + "-" + kind
+    queue = PRIVATE / (key + ".draft")
+    if (LIVE / (key + ".json")).exists():
+        return "completed " + key if (PRIVATE / (key + ".done")).exists() else "verifying " + key
+    if not scheduled(kind, now.date()) or now.hour >= TIMES[kind]:
+        return "closed " + key
+    if queue.exists():
+        return "queued " + key
+    if mode == "submit":
+        raw = sys.stdin.buffer.read(500001)
+        if len(raw) > 500000:
+            raise ValueError("oversized input")
+        data = json.loads(raw)
+        validate(data, kind, day)
+        end = datetime.now(ZONE)
+        if end.date() != now.date() or end.hour >= TIMES[kind]:
+            return "closed " + key
+        write(queue, data)
+        return "queued " + key
+    return "open " + key
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["status", "submit", "run", "preview", "latest", "posts"])
+    parser.add_argument("kind", choices=TIMES)
+    args = parser.parse_args()
+    now = datetime.now(ZONE)
+    kind = args.kind
+    LIVE.mkdir(mode=0o755, parents=True, exist_ok=True)
+    PRIVATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if args.mode == "run":
+        with (PRIVATE / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            run(kind, now)
+    elif args.mode == "preview":
+        data, report = prepare(kind, now.date().isoformat(), None)
+        print(json.dumps([data, report], ensure_ascii=False))
+    elif args.mode == "latest":
+        reports = sorted(PRIVATE.glob("*-" + kind + ".report"))
+        if reports:
+            path = reports[-1]
+            print("verified" if path.with_suffix(".done").exists() else "pending verification", path.read_text())
+        else:
+            print("no report yet")
+    elif args.mode == "posts":
+        print(json.dumps(posts(library(), LIVE), ensure_ascii=False))
+    else:
+        print(intake(args.mode, kind, now))
+
+
+if __name__ == "__main__":
+    main()

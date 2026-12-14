@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import type { ComponentProps } from "react";
 import { BookmarkButton } from "@/components/bookmarks";
 import { ReadingTools } from "@/components/reading-tools";
@@ -49,7 +52,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     notFound();
   }
 
-  const PostContent = post.dailyItems ? null : (await import(
+  const PostContent = post.dailyItems || post.markdown ? null : (await import(
     `@/content/blog/${slug}.mdx`
   )).default;
 
@@ -75,7 +78,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <Link className="return" href={daily ? "/daily" : "/blog"}>
             <Icon name="back" size={16} />{daily ? "AI 每日精选" : "博客"}
           </Link>
-          <article>
+          <article data-revision={post.markdown ? createHash("sha256").update(post.markdown).digest("hex") : undefined}>
             <h1>{titleOf(post)}</h1>
             <div className="byline"><b>{post.tags.join(" · ")}</b><time>{post.date}</time>
               <BookmarkButton item={{ title: titleOf(post), href: "/blog/" + slug, category: post.tags[0] ?? "博客", date: post.date }} />
@@ -83,7 +86,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <p className="standfirst">{post.summary}</p>
             <ReadingTools key={slug} mobile />
             <div className="prose">
-              {PostContent ? <PostContent components={daily ? { a: SourceLink } : {}} /> :
+              {post.markdown ? (
+                <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: () => null, a: SourceLink }}>
+                  {post.markdown}
+                </Markdown>
+              ) : PostContent ? <PostContent components={daily ? { a: SourceLink } : {}} /> :
                 post.dailyItems?.map((item, i) => (
                   <section key={item.href}>
                     <h2>{String(i + 1).padStart(2, "0")}　{item.heading}</h2>

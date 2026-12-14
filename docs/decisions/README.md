@@ -32,3 +32,4 @@ NNNN-short-title.md
 13. [牧之永久免费开放](0013-open-learning.md)（Accepted）。
 14. [博客与文档的公开搜索](0014-blog-library.md)（Accepted）。
 15. [每日精选由服务器独立发布](0015-server-daily.md)（Accepted）。
+16. [原创、文档修订与月审的定时发布](0016-editorial.md)（Accepted）。
