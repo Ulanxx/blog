@@ -24,8 +24,8 @@ importers:
         specifier: ^2.0.14
         version: 2.0.14
       '@zmzai/db':
-        specifier: 0.1.0
-        version: 0.1.0(mongoose@8.24.1)
+        specifier: https://codeload.github.com/zmzai-cloud/zmzai-packages/tar.gz/refs/tags/db-v0.1.1
+        version: https://codeload.github.com/zmzai-cloud/zmzai-packages/tar.gz/refs/tags/db-v0.1.1(mongoose@8.24.1)
       '@zmzai/theme':
         specifier: ^0.9.3
         version: 0.9.3(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(tailwindcss@4.3.3)
@@ -1593,8 +1593,9 @@ packages:
   '@vitest/utils@4.1.10':
     resolution: {integrity: sha512-fy9am/HWxbaGt/Sawrp90vt6Y6jQwf1RX77cz3uwoJwJVMli/e1IEwRPnMNJ7vKfPTwo0diXifkpPvwH9v7nGA==}
 
-  '@zmzai/db@0.1.0':
-    resolution: {integrity: sha512-Evf/98xZqxHIunyJwDHEw9CbnxG2JJiafOlXBjOQ1Xg6pSu2liKVXJ21tIb1nBf3ufZYUsWDD+R9+nVdTFD+rg==}
+  '@zmzai/db@https://codeload.github.com/zmzai-cloud/zmzai-packages/tar.gz/refs/tags/db-v0.1.1':
+    resolution: {gitHosted: true, integrity: sha512-UIaSnVsIUiRj5RCkkmEs7w6PmvB8HsVH5zjRaCkatxm5N7CJwBzBJTmYu9JjSnhjj6+2ko3waEIw+Monqik7MA==, tarball: https://codeload.github.com/zmzai-cloud/zmzai-packages/tar.gz/refs/tags/db-v0.1.1}
+    version: 0.1.1
     peerDependencies:
       mongoose: ^8.24.0
 
@@ -5430,7 +5431,7 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.1
 
-  '@zmzai/db@0.1.0(mongoose@8.24.1)':
+  '@zmzai/db@https://codeload.github.com/zmzai-cloud/zmzai-packages/tar.gz/refs/tags/db-v0.1.1(mongoose@8.24.1)':
     dependencies:
       mongoose: 8.24.1
 
