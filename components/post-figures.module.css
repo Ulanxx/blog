@@ -1,0 +1,39 @@
+.diagram, .chart { margin: 1.8rem 0; }
+.diagram img { width: 100%; height: auto; display: block; margin: 0; border-radius: 12px; }
+.diagram a { display: block; text-align: center; font-size: 14px; text-decoration: none; }
+.diagram span { display: inline-block; margin-top: .65rem; }
+.diagram figcaption { color: var(--muted); font-size: 15px; margin-top: 6px; line-height: 1.7; }
+.chart {
+  padding: clamp(16px, 4vw, 30px);
+  color: #fffaf0;
+  background: #153630;
+  border-radius: 16px;
+  font-size: 16px; line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.chart figcaption { font-size: 1.15em; font-weight: 680; color: inherit; margin: 0 0 16px; }
+.groups, .scale, .note { display: flex; justify-content: space-between; align-items: center; }
+.groups { justify-content: flex-start; gap: 6px; flex-wrap: wrap; margin: 0 0 18px; }
+.chart button { cursor: pointer; font-size: .85em; color: inherit; min-height: 36px; }
+.groups button { border: 1px solid #75958c; padding: 4px 10px; border-radius: 20px; }
+.groups button[aria-pressed="true"] { background: #bcf1dc; color: #153630; border-color: transparent; }
+.chart :focus-visible { outline: 3px solid #fbd38e; outline-offset: 3px; }
+.chart label, .scale, .note { color: #c6e2d8; }
+.chart strong { color: #ffda91; font-size: 1.5em; }
+.chart input { width: 100%; height: 36px; display: block; accent-color: #ffc56c; cursor: pointer; }
+.scale, .note { font-size: .8em; }
+.scale { margin-bottom: 18px; }
+.row { display: grid; grid-template-columns: 5.2em 1fr 4.8em; align-items: center; gap: 10px; margin: .75em 0; }
+.row b { text-align: right; }
+.track, .track span { background: #356158; border-radius: 8px; height: 12px; display: block; }
+.track span { background: #8cd9bf; }
+.row:nth-child(2) .track span { background: #fbd38e; }
+.row:nth-child(3) .track span { background: #f4a387; }
+.note { border-top: 1px solid #496a61; padding-top: 8px; margin-top: 16px; gap: 8px; }
+.note button { font-size: 1em; color: white; white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 560px) {
+  .chart { font-size: 14px; }
+  .groups button { padding: 4px 8px; }
+  .row { gap: 6px; grid-template-columns: 5.1em 1fr 4.5em; }
+}
+@media print { .chart { print-color-adjust: exact; break-inside: avoid; } }

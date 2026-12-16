@@ -1,10 +1,12 @@
 """Only the reviewed examples below run on the server. Drafts are always data."""
 import json
+import re
 import subprocess
 from datetime import date, timedelta
 from xml.etree import ElementTree
 
 from audit import public
+from cadence import report
 
 CASES = [
     ("工具同时返回，为什么摘要里的人名换了位置？",
@@ -71,21 +73,88 @@ console.log(JSON.stringify([undefined,null]));""",
 ]
 
 
+FIELD_GUIDE = "一张值班表为何会写错人？沿着 Agent 的一次调用做六组回放"
+
+OPENING = """负责人打开早报，看到甲组由小叶值班，乙组由小林值班。两个名字都认识，今天也确实都有排班。麻烦在于人恰好写反了。如果给这套助手出一道只检查“答案里有没有这两个人”的题，它还能拿满分。
+
+下面把这张表当成虚构故障，拆出六个可以独立运行的实验。第一个实验足以解释错位。其余五个用来回答一个更难的问题，修完位置以后，遇到超时、截断或跨日重跑，这张表还值得相信吗？它们分别改变一个条件，不能把六次局部结果拼成一次真实的线上事故。
+
+> 确定值班日期 → 发出两次查询 → 按请求编号收回结果
+>
+> 缺一项 → 明确标缺 → 只补查缺失项
+>
+> 收齐 → 核对时间与姓名 → 保存当时的版本
+
+| 排查位置 | 只看最后一段文字会漏掉什么 | 应留的证据 |
+| --- | --- | --- |
+| 并行查询 | 两个人名齐全，所属组却颠倒 | 请求和回执的成对编号 |
+| 失败重试 | 请求超时，旧值还留在页面上 | 尝试次数和每项状态 |
+| 字节流 | 同一串字节换个切法就乱码 | 解码边界和结束状态 |
+| 任务恢复 | 缺失字段和主动清空看起来一样 | 序列化前后的字段集合 |
+| 跨日补跑 | 同一时刻落入两个不同日期 | 任务期号和数据生效时间 |
+
+每一节都是独立程序。将代码分别保存为 `case.mjs`，用 Node.js 22 或更新版本执行 `node case.mjs`。下方输出由发布任务逐段运行并逐行核对。样例只使用内存数据，不访问排班系统，也不调用模型。"""
+
+
+# Each note follows the corresponding executable case above.
+NOTES = [
+    """先把两次查询的开始顺序写到纸上，再把回执按返回顺序排一遍。假设甲组查询耗时较长，你会得到两张各自完全正确的清单。故障出现在把两张清单的第一行当作一对的那一刻。一个常见误解是只要应用使用并行查询，就一定有这个问题。实际要找的是谁把回执追加到了数组尾部，又是谁把这个数组当作请求顺序来读。
+
+这里用组名作编号只是为了让错位一眼可见。真实的助手可能先查今天的甲组，再问昨天的甲组。两个请求共享组名，用组名建表会覆盖一次结果。给每次逻辑查询分配独立编号，另外保留日期和组名用于核对。遇到同一编号第二次返回，先比较版本与内容。内容一致可以标成重复回执，内容冲突就留给上层处理，别让最后到达的结果自动胜出。
+
+一个便宜的回归用例是把两份回执的排列全部跑一遍，再各自复制一次、丢弃一次。前两次应得到相同的值班表。重复时不能多出一个当班人，缺失时不能把另一个人的名字挪过来补空。这个用例不需要模型，也不会随着接口负载变快变慢。""",
+    """再把注意力转到一个看似和错位无关的地方。假设传输的是人名，界面显示了替换符，值班系统里却能查到正确姓名。先对比解码前的字节长度，再比对完整字节序列。如果字节相同，继续排查解码器生命周期。后端数据库和模型都还没有理由为这个现象负责。
+
+把每条回复当作一条独立的流。解码器状态跟着那条流走，直到明确收到结束信号。试想甲组的最后一个汉字只收到了开头，乙组的首块数据恰好先到。两个请求共享一个解码器，就把两条互不相关的字节流拼在了一起。前一节为每条请求保留的编号在这里又派上了用场。
+
+再做一个反向检查。关掉网络分块，把完整字节一次解码。如果这次仍然异常，就去对照写入前的原始值。分块实验只说明边界处理能制造乱码，不能证明眼前每一个替换符都来自同一原因。只有拿到完整性证据，才能决定是重新请求、重新解码，还是向上游报告原始值异常。""",
+    """把重试次数设为零的意图，是保留第一次调用，失败后及时把缺失状态交给读者。对照程序里两个表达式，先算清一个数是“额外允许几次”，还是“总共允许几次”。如果消费端按总次数循环，零次可能直接跳过首次查询，修好配置读取也救不回来。
+
+把默认值集中放在一处。入口拒绝负数、小数和文本，执行器只接收已经解析的非负整数。每次尝试都带上逻辑请求编号和递增的尝试序号。这样一条晚到的旧请求不会伪装成另一个组的新查询。
+
+再检查一次等待预算。假设整张表必须在十秒内交付，单次请求最长四秒。三次额外尝试即便没有任何退避等待，最坏也要十六秒。与其到点再把未完成的工作全部丢弃，可以在每次重试前比较剩余时间和单次上限，把来不及完成的组明确列在待补清单里。这里的秒数用于演算预算，没有测过任何真实接口。""",
+    """回到早报，凌晨补跑有两个很容易混淆的问题。今天是哪天？要补的这张表是哪天的？哪怕每台机器都改用同一个时区，第二个问题仍可能答错。把任务创建时决定的期号随任务一起持久化，恢复时读取这个值，不用恢复那一刻的日期重算。
+
+给两次组别查询都带上同一个业务日期。如果甲组接口返回了昨天的缓存，乙组给出的是今天的排班，编号匹配仍然会成功。此时应把生效日期不一致单独列出来，不能只看两个请求都返回了成功状态。对于没有生效时间的接口，至少说明查询发生的时刻和无法确定的范围。
+
+最后把补跑场景也固定在测试里。让任务在午夜之前创建，等到午夜之后才收到第二份回执。检查文件名、展示日期和查重记录是否仍指向同一期，再让新一天的任务正常执行。两期都能独立打开才算通过。""",
+    """如果早报允许先发布部分信息，读者看到的就应是“甲组已核对，乙组待补”，不要把昨天的数据悄悄补到今天的空位上。把成功、失败、尚未返回和主动跳过分开记录。缺少一个分组时，先保留另一个分组的编号、结果和采集时间。
+
+这里有个很适合拿来排除误判的对照。将样例里的失败改成延迟成功，再等全部结果。检查数组里每个位置关联的请求。使用按输入顺序返回结果的组合方法，和自己在各自的完成回调里向数组追加记录，行为可以完全不同。要复现开头的故障，就得把实际收集结果的那几行代码也带进测试。
+
+还有一类请求永远不结束。等全部请求落定的写法不能替你决定截止时间。给每项设置明确的终止条件，并确认底层请求是否真的停下。超时后才抵达的回执只能更新它自己的任务记录，不能抢走新一期的位置。""",
+    """假设甲组原来有负责人，今天明确排空。上游发来空值，恢复程序却把所有空值都解释成“保持原样”，昨天的人就又出现在今天的表里。反过来，如果把没有返回的字段也解释成清空，短暂的查询故障就能擦掉一条有效记录。
+
+比起要求每个调用者猜测空值含义，更可靠的做法是把操作写进数据。更新时携带新值，明确清空时保存清空动作，未查询到时保留未知状态。检查恢复流程时先对照原始字段是否存在，再看字段的值。只把对象打印出来凭肉眼比较，容易把一开始就没发出来的字段忽略掉。
+
+将这组往返实验接在前面的超时用例之后。让乙组超时，保存中间状态，重启后只补乙组。验收时看两件事，甲组已经确认的姓名有没有被覆盖，乙组真正返回空排班时能不能把状态从待补改为无人值班。""",
+]
+
+CLOSING = """## 把六次回放接成一条验收路径
+
+单元实验都通过以后，仍然值得再做一次跨步骤回放。提前保存两份虚构排班，第二天交换两个人的组别。先让甲组成功，让乙组超时，在写完中间记录时停止程序。把时钟越过午夜，恢复任务，同时送入迟到的旧回执和新一期的正常回执。
+
+第一次验收只看昨日那一期。两个姓名应当按昨日的编号和日期归位，补查次数符合配置，没有一条新回执被挪过来。第二次验收只看今天这一期。昨天的迟到结果即便晚于所有新结果到达，也不能改写已经展示的姓名。最后故意删掉乙组的一条回执再跑，确认读者能看见缺失提示。
+
+上面是接入实际应用后应补的集成测试。这里实际运行的六段程序只隔离了其中的局部条件。这样分开记录有个好处，下一次线上有人说“早报又写错人了”，你能先问清楚错的是组别、日期、姓名本身，还是任务恢复后的状态，然后挑最小的一段开始复现。"""
+
+
 def experiment(day, titles):
-    for title, summary, intro, code, expected, note, ref, url in CASES:
-        if title in titles:
-            continue
+    if FIELD_GUIDE in titles:
+        return package_experiment(day, titles)
+    parts = [OPENING]
+    for index, case in enumerate(CASES):
+        detail = NOTES[index]
+        title, _, intro, code, expected, note, ref, url = case
         output = subprocess.check_output(["node", "--input-type=module", "-e", code],
                                          text=True, timeout=8).strip()
         if output != expected:
             raise RuntimeError("unexpected experiment result")
-        body = (intro + "\n\n## 把输入固定下来\n\n将下面的代码保存为 `case.mjs`"
-                + "，在装有 Node.js 22 或更新版本的终端执行 `node case.mjs`"
-                + "。输入全部是虚构样例，不需要联网或调用模型。\n\n~~~js\n" + code
-                + "\n~~~\n\n## 对照运行结果\n\n服务器运行同一段代码得到以下输出。\n\n~~~text\n"
-                + output + "\n~~~\n\n" + note + "\n\n进一步阅读 [" + ref + "](" + url + ")。")
-        return dict(date=day, kind="original", title=title, summary=summary, body=body)
-    return package_experiment(day, titles)
+        parts.extend(["## " + title, intro, "~~~js\n" + code + "\n~~~",
+                      "~~~text\n" + output + "\n~~~", note, detail, f"参考 [{ref}]({url})。"])
+    return dict(date=day, kind="original", title=FIELD_GUIDE,
+                summary="从两份回执对错位置开始，分别复现并发收集、局部失败、重试、分块解码、字段丢失与跨日恢复中的问题。每次只改变一个条件。",
+                body="\n\n".join(parts))
 
 
 def feed_experiment(day):
@@ -94,7 +163,8 @@ def feed_experiment(day):
     first = date.fromisoformat(day) - timedelta(days=14)
     links = [i.findtext("link").split("/")[-1] for i in root.findall(".//item")
              if "/blog/ai-daily-" in i.findtext("link", "")]
-    sample = [s[-10:] for s in links if first.isoformat() <= s[-10:] < day]
+    sample = sorted(s[-10:] for s in links if re.fullmatch(r"ai-daily-\d{4}-\d\d-\d\d", s)
+                    and first.isoformat() <= s[-10:] < day)
     expected = [(first + timedelta(days=i)).isoformat() for i in range(14)]
     if len(sample) < 2:
         raise RuntimeError("insufficient public sample")
@@ -124,14 +194,15 @@ print(len(rows) - len(set(rows)))
 ## 读数的边界
 
 一次抓取只能说明[订阅源](/feed.xml)在这个时刻列出了什么。若窗口存在缺口，再打开[每日精选](/daily)逐日核对。列表和正文都在的日期应先排查订阅源的截断与缓存，直接补发可能制造第二条记录。"""
-    return dict(date=day, kind="original", title=title, summary=summary, body=body)
+    rows = [(stamp, "ai-daily-" + stamp) for stamp in sample]
+    return dict(date=day, kind="original", title=title, summary=summary,
+                body=body + "\n\n" + report(rows))
 
 
 def package_experiment(day, titles):
     """Compare fresh public release metadata without downloading or running packages."""
     from audit import read
     from statistics import median
-    import re
 
     packages = ["openai", "anthropic", "langgraph", "transformers", "pydantic-ai",
                 "google-genai", "llama-index-core", "openai-agents", "mcp", "tiktoken",
@@ -142,10 +213,10 @@ def package_experiment(day, titles):
             versions = json.loads(read("https://pypi.org/pypi/" + name + "/json"))["releases"]
             pairs = []
             for number, files in versions.items():
-                if re.fullmatch(r"\d+\.\d+\.\d+", number):
+                if re.fullmatch(r"[0-9]{1,10}\.[0-9]{1,10}\.[0-9]{1,10}", number):
                     times = [f["upload_time_iso_8601"] for f in files if not f["yanked"]]
                     if times:
-                        pairs.append((min(times)[:10], number))
+                        pairs.append((date.fromisoformat(min(times)[:10]).isoformat(), number))
             sample = sorted(pairs)[-9:]
             if len(sample) != 9:
                 continue
@@ -181,5 +252,6 @@ print(sum(g < 7 for g in gaps))
 ## 把这个数字用在自己的项目里
 
 取项目锁文件中的实际版本，把样本切到相同主版本，再按自然周分组。将一周内的候选更新放到同一个临时环境中，重放一组固定的模型响应和异常回执。若测试失败，再逐个版本缩小范围。发布间隔只反映更新密度，无法说明接口是否兼容，也不能据此自动接受升级。"""
-        return dict(date=day, kind="original", title=title, summary=summary, body=body)
+        return dict(date=day, kind="original", title=title, summary=summary,
+                    body=body + "\n\n" + report(sample))
     return feed_experiment(day)
