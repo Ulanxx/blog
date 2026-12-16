@@ -56,6 +56,20 @@ def check_text(value, limit, short=False):
         raise ValueError("invalid or oversized text")
 
 
+def check_depth(body):
+    """A minimum for new submissions, never a filter on published history."""
+    prose = re.sub(r"(?ms)^(`{3,}|~{3,})[^\n]*\n.*?^\1[ \t]*$", "", body)
+    sections = set(re.findall(r"^## (.+)$", prose, re.M))
+    if len(re.findall(r"[\u4e00-\u9fff]", prose)) < 3200 or len(sections) < 6:
+        raise ValueError("original needs 3200 Chinese prose characters and six sections")
+    if not re.search(r"\]\(https://[^\s)]+\)", prose) or not re.search(
+            r"(?m)^\|.*\|\s*\n\|[ :|-]+\|\s*\n\|.*\|", prose):
+        raise ValueError("original needs a reference and an evidence table")
+    if not re.search(r"(?m)^(?:`{3,}|~{3,})(?!figure|latency)\w+", body) and not re.search(
+            r"复现|回放|复算|重放|复核", prose):
+        raise ValueError("original needs a reproducible example")
+
+
 def validate(data, kind, day):
     if not isinstance(data, dict) or data.get("date") != day or data.get("kind") != kind:
         raise ValueError("kind or date mismatch")
@@ -65,8 +79,7 @@ def validate(data, kind, day):
         check_text(data["title"], 150, True)
         check_text(data["summary"], 400, True)
         check_text(data["body"], 30000)
-        if len(data["body"]) < 300 or not re.search(r"^## .+", data["body"], re.M):
-            raise ValueError("article needs at least 300 characters and a section")
+        check_depth(data["body"])
     else:
         if set(data) != {"kind", "date", "changes", "report"}:
             raise ValueError("wrong review fields")
@@ -201,6 +214,8 @@ def main():
             run(kind, now)
     elif args.mode == "preview":
         data, report = prepare(kind, now.date().isoformat(), None)
+        if kind == "original":
+            validate(data, kind, now.date().isoformat())
         print(json.dumps([data, report], ensure_ascii=False))
     elif args.mode == "latest":
         reports = sorted(PRIVATE.glob("*-" + kind + ".report"))

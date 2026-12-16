@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import type { ComponentProps } from "react";
 import { BookmarkButton } from "@/components/bookmarks";
 import { ReadingTools } from "@/components/reading-tools";
+import { PostFigure } from "@/components/post-figures";
 import { titleOf } from "@/components/post-list";
 import { Icon } from "@/components/icon";
 import type { Metadata } from "next";
@@ -87,7 +88,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <ReadingTools key={slug} mobile />
             <div className="prose">
               {post.markdown ? (
-                <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: () => null, a: SourceLink }}>
+                <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: () => null, a: SourceLink, pre: PostFigure }}>
                   {post.markdown}
                 </Markdown>
               ) : PostContent ? <PostContent components={daily ? { a: SourceLink } : {}} /> :

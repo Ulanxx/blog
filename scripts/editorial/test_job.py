@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import job
 from audit import check_link
-from experiments import CASES, experiment
+from cadence import replay
+from experiments import FIELD_GUIDE, experiment
 
 
 class TaskTests(TestCase):
@@ -55,16 +56,37 @@ class TaskTests(TestCase):
         self.assertEqual(len(list(job.LIVE.iterdir())), 1)
 
     def test_invalid_draft_and_fallback_examples(self):
-        titles = set()
-        for case in CASES:
-            data = experiment("2026-12-15", titles)
-            job.validate(data, "original", "2026-12-15")
-            self.assertEqual(data["title"], case[0])
-            titles.add(case[0])
+        data = experiment("2026-12-15", set())
+        job.validate(data, "original", "2026-12-15")
+        for body in ("## 短稿\n" + "字" * 900, "~~~js\n" + "字" * 5000 + "\n~~~",
+                     data["body"].replace("https://", ""), data["body"].replace("|", "")):
+            with self.assertRaises(ValueError):
+                job.validate(dict(data, body=body), "original", "2026-12-15")
         (job.PRIVATE / "2026-12-15-original.draft").write_text("{}")
         with patch("job.library", return_value=[]), patch("job.verify"):
             job.run("original", self.now)
-        self.assertEqual(json.loads(next(job.LIVE.iterdir()).read_text())["title"], CASES[0][0])
+        self.assertEqual(json.loads(next(job.LIVE.iterdir()).read_text())["title"], FIELD_GUIDE)
+
+    def test_later_fallbacks_and_missing_batch(self):
+        day = "2026-12-18"
+        releases = {"1.0." + str(i): [dict(yanked=False, upload_time_iso_8601=f"2026-11-{i:02}T10:00:00Z")]
+                    for i in range(1, 10)}
+        with patch("audit.read", return_value=json.dumps(dict(releases=releases))):
+            package = experiment(day, {FIELD_GUIDE})
+            job.validate(package, "original", day)
+            self.assertIn("openai", package["title"])
+        feed = "<rss>" + "".join(f"<item><link>/blog/ai-daily-2026-12-{d}</link></item>"
+                                for d in (11, 12, 12)) + "</rss>"
+        with patch("audit.read", side_effect=OSError), patch("experiments.public", return_value=feed):
+            article = experiment(day, {FIELD_GUIDE})
+            self.assertIn("RSS", article["title"])
+            job.validate(article, "original", day)
+        rows = [("2026-12-11", "a"), ("2026-12-12", "b")]
+        normal, waits = replay(rows, 4)
+        after, late = replay(rows, 4, min(normal))
+        self.assertEqual(waits, [0, 6])
+        self.assertEqual(late, [7, 6])
+        self.assertEqual(list(after.values()), [2])
 
     def test_stale_and_ambiguous(self):
         target = "chapter:" + "a"*24
