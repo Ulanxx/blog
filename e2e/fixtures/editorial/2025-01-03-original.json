@@ -1,0 +1,7 @@
+{
+  "date": "2025-01-03",
+  "kind": "original",
+  "title": "打包清单排版示例",
+  "summary": "用于检查不同屏幕宽度下的代码块和表格。",
+  "body": "## 在独立目录里核对安装结果\n\n下面是一份虚构的包清单。第一行是入口文件，第二行的路径比手机屏幕宽。\n\n```text\npackage/index.mjs\npackage/resources/templates/notifications/review/weekly/published/zh-CN/accepted.txt\n```\n\n核对文件名时，注意保留目录层级。尝试在窄屏上左右滑动上面的路径，再读下一段。\n\n| 文件 | 源码目录 | 压缩包 | 安装目录 | 运行结果 |\n| --- | --- | --- | --- | --- |\n| 入口文件 | 存在 | 存在 | 存在 | 通过 |\n| 模板文件 | 存在 | 缺失 | 缺失 | 失败 |\n\n如果压缩包缺少模板，先检查打包配置里是否包含模板目录。"
+}

@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { MarkdownBody } from "@/components/markdown-body";
 import type { ComponentProps } from "react";
 import { BookmarkButton } from "@/components/bookmarks";
 import { ReadingTools } from "@/components/reading-tools";
@@ -88,9 +87,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <ReadingTools key={slug} mobile />
             <div className="prose">
               {post.markdown ? (
-                <Markdown skipHtml remarkPlugins={[remarkGfm]} components={{ img: () => null, a: SourceLink, pre: PostFigure }}>
+                <MarkdownBody components={{ img: () => null, a: SourceLink, pre: PostFigure }}>
                   {post.markdown}
-                </Markdown>
+                </MarkdownBody>
               ) : PostContent ? <PostContent components={daily ? { a: SourceLink } : {}} /> :
                 post.dailyItems?.map((item, i) => (
                   <section key={item.href}>
