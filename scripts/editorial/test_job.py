@@ -93,7 +93,7 @@ class TaskTests(TestCase):
         change = {"target": target, "before": "旧", "after": "新"}
         draft = dict(kind="docs", date="2026-12-16", changes=[change], report="复核")
         for old, expected in [("旧版", [change]), ("旧旧", []), ("已改", [])]:
-            with patch("job.audit", return_value=({target:old}, [], {})):
+            with patch("job.audit", return_value=({target:old}, [], {})), patch("job.library", return_value=[]):
                 data, info = job.prepare("docs", draft["date"], draft)
                 self.assertEqual(data["changes"], expected)
                 self.assertNotIn("report", data)
@@ -101,6 +101,64 @@ class TaskTests(TestCase):
         change["target"] = "post:abc"
         with self.assertRaises(ValueError):
             job.validate(draft, "docs", draft["date"])
+
+    def test_docs_addition_validation(self):
+        item = dict(json.loads(Path("content/editorial-docs/001-replay-isolation.json").read_text()), title="回放")
+        draft = dict(kind="docs", date="2026-12-16", changes=[], report="复核", additions=[item])
+        job.validate(draft, "docs", draft["date"])
+        for bad in ([dict(item, body="<script>")], [dict(item, body="短稿")], [item, item]):
+            with self.assertRaises(ValueError):
+                job.validate(dict(draft, additions=bad), "docs", draft["date"])
+        change = {"target": "post:guide-2026-12-09", "before": "旧", "after": "新"}
+        job.validate(dict(draft, additions=[], changes=[change]), "docs", draft["date"])
+        with self.assertRaises(ValueError):
+            job.validate(dict(draft, additions=[], changes=[dict(change, target="post:other")]), "docs", draft["date"])
+
+    def test_docs_fallback_and_deduplication(self):
+        item = dict(json.loads(Path("content/editorial-docs/001-replay-isolation.json").read_text()), title="测试文档")
+        with patch("job.audit", return_value=({}, [], {})), patch("job.library", return_value=[]), patch("job.document_fallback", return_value=item):
+            data, info = job.prepare("docs", "2026-12-16", None)
+            self.assertEqual(data["additions"], [item])
+            self.assertEqual(info["source"], "server")
+        with patch("job.audit", return_value=({}, [], {})), \
+             patch("job.library", return_value=[{"title": "不同标题", "href": "/blog/guide-2026-12-16"}]), \
+             patch("job.document_fallback", return_value=item):
+            with self.assertRaises(ValueError):
+                job.prepare("docs", "2026-12-16", None)
+
+    def test_docs_retry_keeps_same_public_record(self):
+        item = dict(json.loads(Path("content/editorial-docs/001-replay-isolation.json").read_text()), title="测试文档")
+        with patch("job.audit", return_value=({}, [], {})), patch("job.library", return_value=[]), \
+             patch("job.document_fallback", return_value=item) as fallback, \
+             patch("job.verify", side_effect=[RuntimeError("offline"), None]):
+            now = self.now.replace(day=16)
+            with self.assertRaises(RuntimeError):
+                job.run("docs", now)
+            job.run("docs", now)
+            job.run("docs", now)
+            self.assertEqual(fallback.call_count, 1)
+            self.assertEqual(json.loads(next(job.LIVE.iterdir()).read_text())["additions"], [item])
+
+    def test_fallback_skips_published_titles(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "a.json").write_text(json.dumps({"title": "甲", "summary": "说明", "body": "内容"}))
+            (root / "b.json").write_text(json.dumps({"title": "乙", "summary": "说明", "body": "内容"}))
+            with patch("job.Path") as path:
+                path.return_value.glob.return_value = sorted(root.glob("*.json"))
+                self.assertEqual(job.document_fallback({"甲"})["title"], "乙")
+                self.assertIsNone(job.document_fallback({"甲", "乙"}))
+
+    def test_docs_addition_and_revision_are_both_verified(self):
+        from audit import verify
+        doc = {"date": "2026-12-16", "kind": "docs", "additions": [{"title": "回放"}],
+               "changes": [{"target": "chapter:" + "a" * 24, "after": "新版"}]}
+        def page(route):
+            if route.startswith("/api/chapters/"):
+                return json.dumps({"body": "新版"})
+            return "回放" if route.startswith("/blog/guide-") else "/blog/guide-2026-12-16"
+        with patch("audit.public", side_effect=page):
+            verify("docs", self.root / "live", doc)
 
     def test_no_change_review_and_safe_redirect(self):
         with patch("job.audit", return_value=({}, [], {})), patch("job.verify"):

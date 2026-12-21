@@ -10,12 +10,13 @@ const article = z.object({
 }).strict();
 const revision = z.object({
   date: z.iso.date(), kind: z.enum(["docs", "review"]),
+  additions: z.array(z.object({ title: line(150), summary: line(400), body: z.string().min(300).max(30000) }).strict()).max(1).optional(),
   changes: z.array(z.object({
     target: z.string().regex(/^(?:chapter:[a-f0-9]{24}|post:[a-z0-9-]+)$/),
     before: z.string().min(1).max(6000),
     after: z.string().min(1).max(6000),
   }).strict()).max(100),
-}).strict().refine((row) => row.kind === "review" || row.changes.every((c) => c.target.startsWith("chapter:")));
+}).strict().refine((row) => (row.kind === "docs" || !row.additions?.length) && (row.kind === "review" || row.changes.every((c) => c.target.startsWith("chapter:") || /^post:guide-\d{4}-\d\d-\d\d$/.test(c.target))));
 const record = z.union([article, revision]);
 type Change = z.infer<typeof revision>["changes"][number];
 
@@ -45,6 +46,11 @@ export async function editorial(
       articles.push({ title: row.title, summary: row.summary, date: row.date, tags: ["工程实践"],
         slug: "engineering-" + row.date, draft: false, markdown: row.body });
     } else {
+      if (row.kind === "docs" && row.additions?.[0]) {
+        const item = row.additions[0];
+        articles.push({ title: item.title, summary: item.summary, date: row.date,
+          tags: ["实践文档"], slug: "guide-" + row.date, draft: false, markdown: item.body });
+      }
       for (const change of row.changes) {
         const group = changes.get(change.target) ?? [];
         group.push(change);

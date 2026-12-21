@@ -119,6 +119,8 @@ def posts(index, live):
         if data["kind"] == "original":
             bodies["post:engineering-" + data["date"]] = data["body"]
         else:
+            for item in data.get("additions", []):
+                bodies["post:guide-" + data["date"]] = item["body"]
             updates.extend(data["changes"])
     result = {}
     for item in index:
@@ -139,8 +141,8 @@ def posts(index, live):
 def audit(kind, live):
     index = library()
     bodies = chapters(index)
-    if kind == "review":
-        bodies.update(posts(index, live))
+    articles = posts(index, live)
+    bodies.update(articles if kind == "review" else {key: value for key, value in articles.items() if key.startswith("post:guide-")})
     tests = subprocess.run(["node", "scripts/test-handbook.mjs"], capture_output=True,
                            timeout=45, text=True)
     if tests.returncode:
@@ -183,7 +185,13 @@ def verify(kind, live, data):
             page = unescape(public(route + "?edition=" + data["date"]))
             if (data["title"] if route == href else href) not in page:
                 raise RuntimeError("missing article on " + route)
-    elif data["changes"]:
+    elif kind == "docs" and data.get("additions"):
+        href = "/blog/guide-" + data["date"]
+        for route in ["/docs", "/api/library", "/feed.xml", "/sitemap.xml", href]:
+            page = unescape(public(route + "?edition=" + data["date"]))
+            if (data["additions"][0]["title"] if route == href else href) not in page:
+                raise RuntimeError("missing document on " + route)
+    if kind != "original" and data["changes"]:
         checked = {}
         expected = posts(library(), live) if any(c["target"].startswith("post:") for c in data["changes"]) else {}
         for change in data["changes"]:
