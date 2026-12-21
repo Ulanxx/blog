@@ -1,47 +1,85 @@
+import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { Guides } from "@/components/guides";
+import { Icon } from "@/components/icon";
+import { library } from "@/app/lib/library";
 import { getSiteConfig } from "@/config/site.config";
 import { listPosts } from "@/modules/blog";
+import { artworkUrl, postArtwork } from "@/modules/blog/artwork";
+import { practiceSeries } from "@/modules/blog/home";
+import type { Post } from "@/modules/blog/frontmatter";
+import styles from "@/components/library.module.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "文档" };
+export const metadata = { title: "实践文档" };
+
+function guide(post: Post) {
+  return {
+    href: "/blog/" + post.slug,
+    title: post.title.replace(/^Agent 外循环实践\s*\d+\s*[：:]\s*/, ""),
+    summary: post.summary, cover: postArtwork(post),
+  };
+}
 
 export default async function DocsPage() {
-  const added = (await listPosts()).filter((post) => post.tags.includes("实践文档") && post.slug.startsWith("guide-"));
+  const [posts, courses] = await Promise.all([listPosts(), library().catch(() => null)]);
+  const series = practiceSeries(posts);
+  const projects = ["code-first-diff", "agent-resume"];
+  const practice = ["outer-loop-first-replay", "outer-loop-release-gate", "outer-loop-replay-isolation", "outer-loop-evidence"];
+  function ordered(slugs: string[]) {
+    return slugs.flatMap((slug) => posts.filter((post) => post.slug === slug)).map(guide);
+  }
+  const additions = posts.filter((p) => p.tags.includes("实践文档")
+    && !series.includes(p) && !practice.includes(p.slug) && !projects.includes(p.slug));
+  const groups = [
+    { id: "practice", title: "Agent 外循环实践", description: "用一组虚构的退款案例，跟踪一次任务从发现问题到上线观察的全过程。", items: series.map(guide) },
+    { id: "exercises", title: "外循环动手练习", description: "从一条失败记录开始，动手写回归测试、比较版本并制定发布条件。", items: [...ordered(practice), ...additions.map(guide)] },
+    ...(courses ?? []).map((group) => ({
+      id: "series-" + group.id, title: group.title, description: group.description,
+      items: group.courses.map((c) => ({
+        ...c, cover: artworkUrl(c.href, c.title, group.title + " " + c.summary),
+      })),
+    })),
+    { id: "projects", title: "项目指南", description: "跟着真实工具练习代码验收和中断恢复。", items: ordered(projects) },
+  ].filter((group) => group.items.length);
   return (
     <>
       <SiteHeader site={getSiteConfig()} />
       <main className="page-shell">
-        <div className="index-heading">
-          <span className="kicker">Documentation</span>
-          <h1>实践文档</h1>
-          <p>第一次动手，从 AI 实操手册开始。已有 TypeScript 基础，可以直接进入 Agent 工程。所有章节免费开放。</p>
+        <header className={styles.intro}>
+          <div><h1>实践文档</h1><p>按专题阅读，或直接从手头的问题开始。</p></div>
+          <Link href="/blog"><Icon name="paper" size={17} />浏览博客</Link>
+        </header>
+        <div className={styles.docs}>
+          <nav aria-label="专题目录">
+            <h2>专题目录</h2>
+            {groups.map((group) => (
+              <a key={group.id} href={"#" + group.id}>{group.title}<small>{group.items.length}</small></a>
+            ))}
+          </nav>
+          <div>
+            {!courses && <p className="blank">部分专栏暂时无法加载，可先阅读下方文档。</p>}
+            {groups.map((group) => (
+              <section id={group.id} key={group.id} className={styles.group}>
+                <h2>{group.title}</h2>
+                <p>{group.description}</p>
+                <div className={styles.docsGrid}>
+                  {group.items.map((item, i) => (
+                    <Link href={item.href} key={item.href} className={styles.document}>
+                      <div className={styles.frame}>
+                        <Image src={item.cover} alt="" width={800} height={480} unoptimized />
+                      </div>
+                      <div>
+                        <h3>{group.id === "practice" && <small>{String(i + 1).padStart(2, "0")}</small>}{item.title}</h3>
+                        <p>{item.summary}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
-        <Guides />
-        <section className="shelf">
-          <div className="section-heading"><h2>Agent 外循环实践</h2></div>
-          <p>从真实任务的反馈出发，依次理解洞察、评估、反思、知识维护、离线验证和发布观察。案例均为虚构。</p>
-          <Link className="guide" href="/blog/agent-loop-01-observation"><span>01</span><div><h3>从真实任务发现值得改进的问题</h3><p>还原现场，区分用户反馈、工具回执与最终状态</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/agent-loop-02-evaluation"><span>02</span><div><h3>在线评估怎样判断任务是否达标</h3><p>拆分成功条件，保留失败、异常与证据不足</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/agent-loop-03-reflection"><span>03</span><div><h3>从用户纠正到可审查的反思建议</h3><p>归集线索、核验假设，展示建议依据和适用范围</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/agent-loop-04-knowledge-skills"><span>04</span><div><h3>知识、技能与指令分别应该怎样改</h3><p>区分事实缺失、检索问题与执行偏差</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/agent-loop-05-offline-evaluation"><span>05</span><div><h3>用离线对照证明改动是否有效</h3><p>固定基线和候选，逐项核对收益与退化</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/agent-loop-06-release-observation"><span>06</span><div><h3>从候选验收到上线观察与回退</h3><p>核对生效版本，观察复发并保留恢复依据</p></div><span>→</span></Link>
-        </section>
-        <section className="shelf">
-          <div className="section-heading"><h2>外循环动手练习</h2></div>
-          <Link className="guide" href="/blog/outer-loop-first-replay"><span>01</span><div><h3>从一次失败建立回归测试</h3><p>用可重置的预约案例练习记录、回放与版本比较</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/outer-loop-release-gate"><span>02</span><div><h3>为 Agent 候选版本制定发布条件</h3><p>逐题比较改进和退化，明确上线观察与回退条件</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/outer-loop-replay-isolation"><span>03</span><div><h3>让回放测试互不干扰</h3><p>隔离测试状态，验证超时恢复与重复执行</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/outer-loop-evidence"><span>04</span><div><h3>判断证据不足的 Agent 任务</h3><p>将完成条件、执行轨迹和最终状态分开核对</p></div><span>→</span></Link>
-          {added.map((post) => <Link className="guide" href={"/blog/" + post.slug} key={post.slug}><span>↗</span><div><h3>{post.title}</h3><p>{post.summary}</p></div><span>→</span></Link>)}
-        </section>
-        <section className="shelf">
-          <div className="section-heading"><h2>项目指南</h2></div>
-          <Link className="guide" href="/blog/code-first-diff"><span>01</span><div><h3>ZMZAI Code</h3><p>从阅读项目到验收第一次修改</p></div><span>→</span></Link>
-          <Link className="guide" href="/blog/agent-resume"><span>02</span><div><h3>WorkOS</h3><p>恢复中断的任务，核对已完成的操作</p></div><span>→</span></Link>
-        </section>
       </main>
     </>
   );

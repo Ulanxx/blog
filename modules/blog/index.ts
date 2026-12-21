@@ -80,3 +80,7 @@ export async function dailySources(post: Post) {
   const source = await fs.readFile(path.join(BLOG_CONTENT_DIR, post.slug + ".mdx"), "utf8");
   return sourcesFromMarkdown(matter(source).content);
 }
+
+export function titleOf(post: Pick<Post, "title">) {
+  return post.title.replace(/^AI 每日精选\s*\d*\s*[·|｜：:]\s*/, "");
+}

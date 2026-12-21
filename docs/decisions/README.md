@@ -33,3 +33,6 @@ NNNN-short-title.md
 14. [博客与文档的公开搜索](0014-blog-library.md)（Accepted）。
 15. [每日精选由服务器独立发布](0015-server-daily.md)（Accepted）。
 16. [原创、文档修订与月审的定时发布](0016-editorial.md)（Accepted）。
+17. [定时新增实践文档](0017-scheduled-guides.md)（Accepted）。
+18. [服务器模型写作与审稿](0018-model-editor.md)（Accepted）。
+19. [公开文章的独立配图](0019-article-artwork.md)（Accepted）。

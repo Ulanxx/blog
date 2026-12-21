@@ -1,0 +1,27 @@
+[Unit]
+Description=Draw missing illustrations for published Blog entries
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=blog-editorial
+Group=blog-editorial
+EnvironmentFile=/etc/blog-editorial.conf
+ExecStart=/usr/bin/python3 -Bu scripts/editorial/artwork.py
+TimeoutStartSec=18min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/blog-editorial/covers
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=160M
+TasksMax=16
+UMask=0022

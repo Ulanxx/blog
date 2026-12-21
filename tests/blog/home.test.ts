@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { homeSections } from "@/modules/blog/home";
 import type { Post } from "@/modules/blog/frontmatter";
@@ -23,7 +22,7 @@ describe("首页选稿", () => {
     expect(stories).toHaveLength(4);
     const covers = [...editions, ...stories].map((item) => item.cover);
     expect(new Set(covers).size).toBe(covers.length);
-    expect(covers.every((cover) => existsSync("public" + cover))).toBe(true);
+    expect(covers.every((cover) => /^\/artwork\/[a-f0-9]{64}$/.test(cover))).toBe(true);
   });
 
   it("连载按章节顺序，练习与原创互不占位，缺稿时不重复补位", () => {
