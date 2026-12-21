@@ -238,6 +238,37 @@ def check_evidence(draft, material):
             raise QuoteError("source quotation not found")
 
 
+def trim_near_exact_quotes(draft, material):
+    """Use only a substantial contiguous excerpt that exists in its cited source."""
+    allowed = {s["url"]: " ".join(s["text"].split()) for s in material}
+    evidence = draft.get("evidence")
+    if not isinstance(evidence, list) or not 1 <= len(evidence) <= 16:
+        return
+    for item in evidence:
+        if not isinstance(item, dict) or set(item) != {"url", "quote"} or not isinstance(item["quote"], str):
+            continue
+        text = allowed.get(item["url"], "")
+        quote = " ".join(item["quote"].split())
+        if not text or quote in text or not 50 <= len(quote) <= 400:
+            continue
+        match = SequenceMatcher(None, quote, text, autojunk=False).find_longest_match()
+        excerpt = quote[match.a:match.a + match.size].strip()
+        if len(excerpt) >= 50 and len(excerpt) * 4 >= len(quote) * 3:
+            item["quote"] = excerpt
+
+
+def source_excerpts(material):
+    """Prepare numbered, verbatim source spans for the model to select."""
+    result = []
+    for source in material:
+        text = " ".join(source["text"].split())
+        for start in range(0, len(text), 300):
+            quote = text[start:start + 300].strip()
+            if len(quote) >= 12:
+                result.append({"id": len(result), "url": source["url"], "quote": quote})
+    return result
+
+
 def write(kind, titles, material, topic=None, validator=None, audit=None):
     if kind not in {"original", "docs"}:
         raise ValueError("unsupported editorial kind")
@@ -266,15 +297,24 @@ def write(kind, titles, material, topic=None, validator=None, audit=None):
     try:
         check_evidence(draft, material)
     except QuoteError:
-        instruction = ("只修正 evidence 数组，不修改正文。对给出的文章找出逐字存在于对应资料中的引文。"
-                       "只返回 JSON 对象，唯一字段 evidence，每项包括 url 和 quote。若找不到依据则返回空数组。")
-        repair = parse_json(complete([{"role": "system", "content": instruction},
-                                      {"role": "user", "content": json.dumps({"body": draft["body"], "sources": material}, ensure_ascii=False)}],
-                                     max_tokens=2048))
-        if set(repair) != {"evidence"}:
-            raise ValueError("invalid evidence repair")
-        draft["evidence"] = repair["evidence"]
-        check_evidence(draft, material)
+        trim_near_exact_quotes(draft, material)
+        try:
+            check_evidence(draft, material)
+        except QuoteError:
+            excerpts = source_excerpts(material)
+            instruction = ("只从给定原文片段中选择能支持文章事实的片段编号，不修改文章。"
+                           "只返回 JSON 对象，唯一字段 ids，值为 1 到 16 个不重复整数编号。"
+                           "无充分依据时返回空数组。不得编造编号。")
+            repair = parse_json(complete([{"role": "system", "content": instruction},
+                                          {"role": "user", "content": json.dumps({"body": draft["body"], "excerpts": excerpts}, ensure_ascii=False)}],
+                                         max_tokens=2048))
+            ids = repair.get("ids")
+            if set(repair) != {"ids"} or not isinstance(ids, list) or not 1 <= len(ids) <= 16:
+                raise QuoteError("missing repaired evidence")
+            if any(type(i) is not int or i < 0 or i >= len(excerpts) for i in ids) or len(set(ids)) != len(ids):
+                raise ValueError("invalid evidence repair")
+            draft["evidence"] = [{"url": excerpts[i]["url"], "quote": excerpts[i]["quote"]} for i in ids]
+            check_evidence(draft, material)
     recent = next((s for s in material if "title" in s and selected == "从 " + s["title"][:75] + " 看外循环"), None)
     if recent and (recent["url"] not in draft["body"] or not any(e["url"] == recent["url"] for e in draft["evidence"])):
         raise ValueError("recent topic requires its own source")

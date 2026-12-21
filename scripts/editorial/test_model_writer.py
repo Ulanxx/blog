@@ -120,11 +120,41 @@ class ModelWriterTests(TestCase):
         sources = [{"url": "https://example.com/a", "text": "这是可以核对的原始证据文本"}]
         draft = {"title": "Agent 外循环：回放验收", "summary": "说明", "body": "[原文](https://example.com/a)",
                  "evidence": [{"url": "https://example.com/a", "quote": "这是一句没有出处的虚构引文"}]}
-        fixed = {"evidence": [{"url": "https://example.com/a", "quote": "这是可以核对的原始证据文本"}]}
+        fixed = {"ids": [0]}
         with patch("model_writer.complete", side_effect=[json.dumps(draft), json.dumps(fixed), '{"approved":true,"reason":"ok"}']) as complete:
             result = model_writer.write("docs", [], sources, topic="回放验收")
             self.assertEqual(result["body"], draft["body"])
             self.assertEqual(complete.call_count, 3)
+
+    def test_near_exact_quote_uses_verified_contiguous_excerpt(self):
+        text = "A verified source sentence " * 5
+        sources = [{"url": "https://example.com/a", "text": text}]
+        draft = {"title": "Agent 外循环：回放验收", "summary": "说明", "body": "[原文](https://example.com/a)",
+                 "evidence": [{"url": sources[0]["url"], "quote": text.strip() + " typo"}]}
+        audit = {}
+        with patch("model_writer.complete", side_effect=[json.dumps(draft), '{"approved":true,"reason":"ok"}']) as complete:
+            model_writer.write("docs", [], sources, topic="回放验收", audit=audit)
+        self.assertEqual(complete.call_count, 2)
+        self.assertIn(audit["evidence"][0]["quote"], text)
+        self.assertNotIn("typo", audit["evidence"][0]["quote"])
+
+    def test_short_matching_fragment_cannot_be_accepted(self):
+        text = "A verified source sentence " * 5
+        sources = [{"url": "https://example.com/a", "text": text}]
+        draft = {"title": "Agent 外循环：回放验收", "summary": "说明", "body": "[原文](https://example.com/a)",
+                 "evidence": [{"url": sources[0]["url"], "quote": "A verified source sentence " + "invented " * 20}]}
+        with patch("model_writer.complete", side_effect=[json.dumps(draft), json.dumps({"ids": []})]):
+            with self.assertRaises(model_writer.QuoteError):
+                model_writer.write("docs", [], sources, topic="回放验收")
+
+    def test_quote_repair_cannot_choose_outside_the_verified_candidates(self):
+        sources = [{"url": "https://example.com/a", "text": "这是可以核对的原始证据文本"}]
+        draft = {"title": "Agent 外循环：回放验收", "summary": "说明", "body": "[原文](https://example.com/a)",
+                 "evidence": [{"url": sources[0]["url"], "quote": "没有出处的虚构引文"}]}
+        for ids in ([-1], [99], [True], [0, 0]):
+            with patch("model_writer.complete", side_effect=[json.dumps(draft), json.dumps({"ids": ids})]):
+                with self.assertRaises(ValueError):
+                    model_writer.write("docs", [], sources, topic="回放验收")
 
     def test_passed_review_records_public_source_fingerprints(self):
         sources = [{"url": "https://example.com/a", "text": "这是可以核对的原始证据文本"}]
