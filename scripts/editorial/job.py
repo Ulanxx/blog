@@ -81,9 +81,26 @@ def validate(data, kind, day):
         check_text(data["body"], 30000)
         check_depth(data["body"])
     else:
-        if set(data) != {"kind", "date", "changes", "report"}:
+        allowed = {"kind", "date", "changes", "report"}
+        if kind == "docs" and "additions" in data:
+            allowed.add("additions")
+        if set(data) != allowed:
             raise ValueError("wrong review fields")
         check_text(data["report"], 5000)
+        additions = data.get("additions", [])
+        if not isinstance(additions, list) or len(additions) > 1:
+            raise ValueError("invalid additions")
+        for item in additions:
+            if not isinstance(item, dict) or set(item) != {"title", "summary", "body"}:
+                raise ValueError("invalid document fields")
+            check_text(item["title"], 150, True)
+            check_text(item["summary"], 400, True)
+            check_text(item["body"], 30000)
+            plain = re.sub(r"(?ms)^(`{3,}|~{3,})[^\n]*\n.*?^\1[ \t]*$", "", item["body"])
+            if (len(re.findall(r"[\u4e00-\u9fff]", plain)) < 800 or
+                    len(re.findall(r"^## .+", plain, re.M)) < 4 or
+                    not re.search(r"\]\(https://[^\s)]+\)", plain)):
+                raise ValueError("document needs 800 Chinese characters, four sections and a source")
         if not isinstance(data["changes"], list) or len(data["changes"]) > 100:
             raise ValueError("invalid changes")
         for c in data["changes"]:
@@ -91,12 +108,22 @@ def validate(data, kind, day):
                 raise ValueError("wrong revision fields")
             target = c["target"]
             if not (re.fullmatch(r"chapter:[a-f0-9]{24}", target) or
+                    (kind == "docs" and re.fullmatch(r"post:guide-\d{4}-\d\d-\d\d", target)) or
                     (kind == "review" and re.fullmatch(r"post:(?!ai-daily-)[a-z0-9-]+", target))):
                 raise ValueError("disallowed target")
             check_text(c["before"], 6000)
             check_text(c["after"], 6000)
             if c["before"] == c["after"]:
                 raise ValueError("empty edit")
+
+
+def document_fallback(titles):
+    """Choose a reviewed local guide once; an exhausted backlog stays empty."""
+    for path in sorted(Path("content/editorial-docs").glob("*.json")):
+        item = json.loads(path.read_text(encoding="utf8"))
+        if item.get("title") not in titles:
+            return item
+    return None
 
 
 def prepare(kind, day, draft):
@@ -133,7 +160,26 @@ def prepare(kind, day, draft):
         bodies[target] = body.replace(before, after, 1)
         edits.append(c)
     info.update(rejected=rejected, applied=len(edits))
-    return dict(kind=kind, date=day, changes=edits), info
+    result = dict(kind=kind, date=day, changes=edits)
+    if kind == "docs":
+        index = library()
+        titles = {item["title"] for item in index}
+        additions = draft.get("additions", []) if draft else []
+        if additions and additions[0]["title"] in titles:
+            info["rejected"].append("duplicate document title")
+            additions = []
+        if not additions:
+            candidate = document_fallback(titles)
+            additions = [candidate] if candidate else []
+            if candidate:
+                info["document_source"] = "server"
+        else:
+            info["document_source"] = "codex"
+        if additions:
+            if any(item.get("href") == "/blog/guide-" + day for item in index):
+                raise ValueError("document path already in use")
+            result["additions"] = additions
+    return result, info
 
 
 def run(kind, now):

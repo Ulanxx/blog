@@ -2,11 +2,13 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { Guides } from "@/components/guides";
 import { getSiteConfig } from "@/config/site.config";
+import { listPosts } from "@/modules/blog";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "文档" };
 
-export default function DocsPage() {
+export default async function DocsPage() {
+  const added = (await listPosts()).filter((post) => post.tags.includes("实践文档") && post.slug.startsWith("guide-"));
   return (
     <>
       <SiteHeader site={getSiteConfig()} />
@@ -21,6 +23,8 @@ export default function DocsPage() {
           <div className="section-heading"><h2>外循环动手练习</h2></div>
           <Link className="guide" href="/blog/outer-loop-first-replay"><span>01</span><div><h3>从一次失败建立回归测试</h3><p>用可重置的预约案例练习记录、回放与版本比较</p></div><span>→</span></Link>
           <Link className="guide" href="/blog/outer-loop-release-gate"><span>02</span><div><h3>为 Agent 候选版本制定发布条件</h3><p>逐题比较改进和退化，明确上线观察与回退条件</p></div><span>→</span></Link>
+          <Link className="guide" href="/blog/outer-loop-replay-isolation"><span>03</span><div><h3>让回放测试互不干扰</h3><p>隔离测试状态，验证超时恢复与重复执行</p></div><span>→</span></Link>
+          {added.map((post) => <Link className="guide" href={"/blog/" + post.slug} key={post.slug}><span>↗</span><div><h3>{post.title}</h3><p>{post.summary}</p></div><span>→</span></Link>)}
         </section>
         <section className="shelf">
           <div className="section-heading"><h2>项目指南</h2></div>

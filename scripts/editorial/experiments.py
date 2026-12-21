@@ -228,7 +228,7 @@ def package_experiment(day, titles):
             continue
         days = [date.fromisoformat(d) for d, _ in sample]
         gaps = [(b-a).days for a,b in zip(days, days[1:])]
-        summary = f"相邻版本隔了 {min(gaps)} 至 {max(gaps)} 天。用 {name} 的公开元数据算一次中位数，再看自动升级流程该把哪些事件单独处理。"
+        summary = f"相邻版本隔了 {min(gaps)} 至 {max(gaps)} 天。用 {name} 的公开元数据算一次中位数，再为 Agent 依赖更新设计回放和上线观察。"
         body = f"""## 如果每周只查一次更新
 
 假设一个 AI 项目只在周五检查依赖。为了估计一次可能要处理多少更新，先从 [{name} 的发布记录](https://pypi.org/project/{name}/#history)取一段真实样本。采样日为 {day}，只选三个数字组成的版本号，每个版本取仍可用文件中最早的上传日期，统一按 UTC 统计。
@@ -252,6 +252,13 @@ print(sum(g < 7 for g in gaps))
 ## 把这个数字用在自己的项目里
 
 取项目锁文件中的实际版本，把样本切到相同主版本，再按自然周分组。将一周内的候选更新放到同一个临时环境中，重放一组固定的模型响应和异常回执。若测试失败，再逐个版本缩小范围。发布间隔只反映更新密度，无法说明接口是否兼容，也不能据此自动接受升级。"""
+        body += """
+
+## 把依赖巡检接回 Agent 外循环
+
+依赖更新是外循环的一个输入，不是直接发布的证据。先记录当前模型、提示词、工具和依赖的版本，用相同的用户请求和模拟回执分别运行基线与候选。查看工具参数、异常处理和最终业务状态，保留候选解决的问题，也记录新出现的退化。遇到不兼容时缩小到具体版本和调用条件，再决定修改代码、固定版本或暂缓更新。
+
+这些回放是对读者的操作建议，不是本文已经执行的兼容性实验。上线后还要观察真实流量中的工具错误、业务结果和数据缺失。出现无法确认的状态时保留证据并暂停扩大范围，不把一次成功安装当作用户任务完成的证明。"""
         return dict(date=day, kind="original", title=title, summary=summary,
                     body=body + "\n\n" + report(sample))
     return feed_experiment(day)
