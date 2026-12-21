@@ -142,6 +142,8 @@ def model_candidate(kind, day, titles, audit=None):
             if audit is not None:
                 audit["status"] = "no_candidate"
             return None
+        item["body"] = ("> 本文由服务器模型依据所列公开资料生成，并经自动来源核对与模型审稿。"
+                        "重要事实请结合原文复核。\n\n" + item["body"])
         if kind == "original":
             result = dict(date=day, kind=kind, **item)
             validate(result, kind, day)
