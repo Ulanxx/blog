@@ -31,6 +31,7 @@ export default defineConfig({
     env: {
       ...process.env,
       NEXT_DIST_DIR: ".next-e2e",
+      BLOG_EDITORIAL_DIR: "e2e/fixtures/editorial",
       AUTH_SECRET:
         process.env.AUTH_SECRET ??
         "playwright-local-secret-value-with-more-than-32-characters",

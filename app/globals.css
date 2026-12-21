@@ -224,19 +224,19 @@ main.page-shell>.max-w-md { background:var(--color-surface); padding:32px; borde
   .mobile-toc a { display:block; margin-top:13px; color:var(--accent-readable); }
 }
 .chapter { margin-top:30px; }
-.chapter :is(p,ul,ol,blockquote,pre,.table-scroll) { margin-block:22px; }
-.chapter :is(h1,h2,h3,h4) { font-weight:700; margin:38px 0 12px; line-height:1.48; }
+.markdown-body :is(p,ul,ol,blockquote,pre,.table-scroll) { margin-block:22px; }
+.markdown-body :is(h1,h2,h3,h4) { font-weight:700; margin:38px 0 12px; line-height:1.48; }
 .chapter :is(h1,h2) { font-size:24px; }
-.chapter h3 { font-size:21px; }
-.chapter :is(ul,ol) { padding-left:1.4em; }
-.chapter li>ol,.chapter li>ul { margin-block:0; }
-.chapter ul { list-style:disc; }
-.chapter ol { list-style:decimal; }
+.markdown-body h3 { font-size:21px; }
+.markdown-body :is(ul,ol) { padding-left:1.4em; }
+.markdown-body li>ol,.markdown-body li>ul { margin-block:0; }
+.markdown-body ul { list-style:disc; }
+.markdown-body ol { list-style:decimal; }
 .chapter a { color:var(--accent-readable); text-decoration:underline; text-underline-offset:4px; }
-.chapter blockquote { background:var(--surface); border-left:3px solid var(--blue); }
-.chapter blockquote p { margin:0; }
-.chapter :not(pre)>code { background:var(--surface-strong); border-radius:4px; padding:2px 4px; font-size:.9em; }
-.chapter pre { overflow:auto; padding:20px; line-height:1.8; }
+.markdown-body blockquote { background:var(--surface); border-left:3px solid var(--blue); }
+.markdown-body blockquote p { margin:0; }
+.markdown-body :not(pre)>code { background:var(--surface-strong); border-radius:4px; padding:2px 4px; font-size:.9em; }
+.markdown-body pre { overflow-x:auto; padding:clamp(16px,4vw,20px); line-height:1.8; }
 .table-scroll { overflow:auto; }
 .table-scroll table { width:100%; }
 .table-scroll :is(th,td) { text-align:left; border:1px solid var(--rule); min-width:95px; padding:10px; }

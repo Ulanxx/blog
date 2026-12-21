@@ -1,7 +1,6 @@
 "use client";
 
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { MarkdownBody } from "./markdown-body";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 interface ChapterMeta {
@@ -104,12 +103,7 @@ export function DocumentReader({
 
             {active.body ? (
               <div className="prose chapter">
-                <Markdown remarkPlugins={[remarkGfm]} skipHtml
-                  components={{
-                    table: ({ children }) => <div className="table-scroll"><table>{children}</table></div>,
-                  }}>
-                  {active.body}
-                </Markdown>
+                <MarkdownBody>{active.body}</MarkdownBody>
               </div>
             ) : (
               <p className="mt-8 text-[var(--color-muted)]">这一章暂时没有内容。</p>
