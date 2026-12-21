@@ -96,7 +96,7 @@ class ModelWriterTests(TestCase):
             (root / "ai-daily-2026-12-19.json").write_text(json.dumps(rows))
             (root / "ai-daily-2099-01-01.json").write_text(json.dumps(dict(rows, date="2099-01-01")))
             found = model_writer.recent_links(root, "2026-12-21")
-            self.assertEqual(found, [{"title": "Agent 评测", "url": "https://www.anthropic.com/research/example"}])
+            self.assertEqual(found, [{"title": "Agent 评测", "url": "https://www.anthropic.com/research/example", "date": "2026-12-18"}])
 
     def test_new_source_topics_continue_after_curated_topics_and_deduplicate(self):
         recent = [{"title": "新的 Agent 评测", "url": "https://www.anthropic.com/research/new"}]

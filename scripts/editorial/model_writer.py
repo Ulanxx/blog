@@ -107,7 +107,7 @@ def recent_links(directory=None, today=None):
                 if not re.search(r"agent|智能体|评测|eval|工具|tool|coding|编程|memory|记忆|skill|技能", title, re.I):
                     continue
                 if not any(row["url"] == url for row in selected):
-                    selected.append({"title": title, "url": url})
+                    selected.append({"title": title, "url": url, "date": published.isoformat()})
         except (OSError, ValueError, TypeError, AttributeError):
             continue
     return selected[:12]
