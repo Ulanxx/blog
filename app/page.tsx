@@ -4,9 +4,8 @@ import { SiteHeader } from "@/components/site-header";
 import { library } from "@/app/lib/library";
 import { HomeDigest } from "@/components/home-digest";
 import { Icon } from "@/components/icon";
-import { titleOf } from "@/components/post-list";
 import { getSiteConfig } from "@/config/site.config";
-import { listPosts } from "@/modules/blog";
+import { listPosts, titleOf } from "@/modules/blog";
 import { homeSections } from "@/modules/blog/home";
 import styles from "@/components/home.module.css";
 

@@ -1,10 +1,11 @@
+import Image from "next/image";
+import { postArtwork } from "@/modules/blog/artwork";
 import { createHash } from "node:crypto";
 import { MarkdownBody } from "@/components/markdown-body";
 import type { ComponentProps } from "react";
 import { BookmarkButton } from "@/components/bookmarks";
 import { ReadingTools } from "@/components/reading-tools";
 import { PostFigure } from "@/components/post-figures";
-import { titleOf } from "@/components/post-list";
 import { Icon } from "@/components/icon";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -12,7 +13,7 @@ import { notFound } from "next/navigation";
 
 import { SiteHeader } from "@/components/site-header";
 import { getSiteConfig } from "@/config/site.config";
-import { dailySources, isDailyPost, isOriginal, listPosts } from "@/modules/blog";
+import { dailySources, isDailyPost, isOriginal, listPosts, titleOf } from "@/modules/blog";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -83,6 +84,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <div className="byline"><b>{post.tags.join(" · ")}</b><time>{post.date}</time>
               <BookmarkButton item={{ title: titleOf(post), href: "/blog/" + slug, category: post.tags[0] ?? "博客", date: post.date }} />
             </div>
+            <Image src={postArtwork(post)} width={800} height={480} className="article-cover" alt="" priority unoptimized />
             <p className="standfirst">{post.summary}</p>
             <ReadingTools key={slug} mobile />
             <div className="prose">
