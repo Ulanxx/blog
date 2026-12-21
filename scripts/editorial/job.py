@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from audit import audit, library, posts, verify
 from experiments import experiment
+import model_writer
 
 ZONE = ZoneInfo("Asia/Shanghai")
 LIVE = Path(os.environ.get("BLOG_EDITORIAL_DIR", "/var/lib/blog-editorial/live"))
@@ -126,6 +127,39 @@ def document_fallback(titles):
     return None
 
 
+def model_candidate(kind, day, titles, audit=None):
+    try:
+        if not model_writer.model_key():
+            if audit is not None:
+                audit["status"] = "unconfigured"
+            return None
+        def validate_item(item):
+            payload = dict(date=day, kind=kind, **item) if kind == "original" else dict(
+                date=day, kind=kind, report="model", changes=[], additions=[item])
+            validate(payload, kind, day)
+        item = model_writer.write(kind, titles, model_writer.sources(), validator=validate_item, audit=audit)
+        if not item:
+            if audit is not None:
+                audit["status"] = "no_candidate"
+            return None
+        item["body"] = ("> 本文由服务器模型依据所列公开资料生成，并经自动来源核对与模型审稿。"
+                        "重要事实请结合原文复核。\n\n" + item["body"])
+        if kind == "original":
+            result = dict(date=day, kind=kind, **item)
+            validate(result, kind, day)
+        else:
+            result = item
+            validate(dict(date=day, kind=kind, report="model", changes=[], additions=[item]), kind, day)
+        if audit is not None:
+            audit["status"] = "passed"
+        return result
+    except Exception as error:
+        print("model editorial fallback unavailable:", type(error).__name__)
+        if audit is not None:
+            audit.update(status="failed", error_type=type(error).__name__)
+        return None
+
+
 def prepare(kind, day, draft):
     info = dict(source="server", date=day, kind=kind)
     if kind == "original":
@@ -134,6 +168,12 @@ def prepare(kind, day, draft):
         if draft and draft["title"] not in titles:
             info["source"] = "codex"
             return draft, info
+        model_audit = {}
+        candidate = model_candidate(kind, day, titles, model_audit)
+        info["model_audit"] = model_audit
+        if candidate:
+            info["source"] = "model"
+            return candidate, info
         return experiment(day, titles), info
 
     bodies, fixes, stats = audit(kind, LIVE)
@@ -169,10 +209,16 @@ def prepare(kind, day, draft):
             info["rejected"].append("duplicate document title")
             additions = []
         if not additions:
-            candidate = document_fallback(titles)
-            additions = [candidate] if candidate else []
+            model_audit = {}
+            candidate = model_candidate(kind, day, titles, model_audit)
+            info["model_audit"] = model_audit
             if candidate:
-                info["document_source"] = "server"
+                info["document_source"] = "model"
+            else:
+                candidate = document_fallback(titles)
+                if candidate:
+                    info["document_source"] = "server"
+            additions = [candidate] if candidate else []
         else:
             info["document_source"] = "codex"
         if additions:

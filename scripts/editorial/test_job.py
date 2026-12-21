@@ -126,6 +126,57 @@ class TaskTests(TestCase):
             with self.assertRaises(ValueError):
                 job.prepare("docs", "2026-12-16", None)
 
+    def test_model_fallback_is_validated_and_local_draft_remains_first(self):
+        original = experiment("2026-12-15", set())
+        with patch("job.library", return_value=[]), patch("job.model_candidate") as candidate:
+            data, info = job.prepare("original", "2026-12-15", original)
+            self.assertEqual(data, original)
+            self.assertEqual(info["source"], "codex")
+            candidate.assert_not_called()
+        with patch("job.library", return_value=[]), patch("job.model_candidate", return_value=original):
+            data, info = job.prepare("original", "2026-12-15", None)
+            self.assertEqual(data, original)
+            self.assertEqual(info["source"], "model")
+
+    def test_model_failure_uses_reviewed_docs_candidate(self):
+        item = dict(json.loads(Path("content/editorial-docs/002-eval-dataset.json").read_text()))
+        with patch("job.audit", return_value=({}, [], {})), patch("job.library", return_value=[]), \
+             patch("job.model_candidate", return_value=None), patch("job.document_fallback", return_value=item):
+            result, info = job.prepare("docs", "2026-12-16", None)
+            self.assertEqual(result["additions"], [item])
+            self.assertEqual(info["document_source"], "server")
+
+    def test_model_candidate_rejects_short_generated_document(self):
+        short = {"title": "回放", "summary": "说明", "body": "字" * 20}
+        with patch.dict("os.environ", {"BLOG_RELAY_KEY": "test"}), \
+             patch("job.model_writer.sources", return_value=[]), patch("job.model_writer.write", return_value=short):
+            self.assertIsNone(job.model_candidate("docs", "2026-12-16", set()))
+
+    def test_model_document_publishes_once_with_audit_metadata(self):
+        item = json.loads(Path("content/editorial-docs/002-eval-dataset.json").read_text())
+        item["title"] = "Agent 外循环：" + job.model_writer.TOPICS[0]
+        source_a = "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+        source_b = "https://www.langchain.com/resources/agent-observability"
+        material = [{"url": source_a, "text": "这是可以核对的原始证据文本"},
+                    {"url": source_b, "text": "这是另一条可以核对的原始证据文本"}]
+        draft = dict(item, evidence=[{"url": source_a, "quote": "这是可以核对的原始证据文本"}])
+        with patch.dict("os.environ", {"BLOG_RELAY_KEY": "test", "BLOG_RELAY_MODEL": "test"}), \
+             patch("job.audit", return_value=({}, [], {})), patch("job.library", return_value=[]), \
+             patch("job.model_writer.sources", return_value=material), \
+             patch("job.model_writer.complete", side_effect=[json.dumps(draft), '{"approved":true,"reason":"ok"}']) as complete, \
+             patch("job.verify"):
+            now = self.now.replace(day=16)
+            job.run("docs", now)
+            job.run("docs", now)
+            self.assertEqual(complete.call_count, 2)
+            saved = json.loads(next(job.LIVE.iterdir()).read_text())
+            self.assertTrue(saved["additions"][0]["body"].startswith("> 本文由服务器模型"))
+            self.assertEqual(saved["additions"][0]["title"], item["title"])
+            report = json.loads((job.PRIVATE / "2026-12-16-docs.report").read_text())
+            self.assertEqual(report["document_source"], "model")
+            self.assertEqual(report["model_audit"]["status"], "passed")
+            self.assertEqual(len(report["model_audit"]["sources"]), 2)
+
     def test_docs_retry_keeps_same_public_record(self):
         item = dict(json.loads(Path("content/editorial-docs/001-replay-isolation.json").read_text()), title="测试文档")
         with patch("job.audit", return_value=({}, [], {})), patch("job.library", return_value=[]), \
