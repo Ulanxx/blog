@@ -572,3 +572,30 @@ test("按主题保存原文，重载后可编辑和移除个人书签", async ({
   await dialog.getByRole("button", { name: "移除书签" }).click();
   await expect(page.getByText(/还没有收藏/)).toBeVisible();
 });
+
+test("首页插画和推荐内容不重复，窄屏翻期同步更新标题、图片和入口", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const main = page.getByRole("main");
+  const covers = await main.locator("img").evaluateAll((images) => images.map((image) => image.getAttribute("src")!));
+  expect(covers.length).toBeGreaterThan(1);
+  expect(new Set(covers).size).toBe(covers.length);
+  const links = await main.locator('a[href^="/blog/"]:not([tabindex="-1"])').evaluateAll(
+    (items) => items.filter((item) => !item.closest("h1")).map((item) => item.getAttribute("href")),
+  );
+  expect(links.filter((href) => href?.startsWith("/blog/agent-loop-"))).toHaveLength(6);
+  expect(new Set(links).size).toBe(links.length);
+
+  const digest = page.getByRole("region", { name: "AI 每日精选" });
+  const read = digest.getByRole("link", { name: "阅读本期" });
+  const initial = await read.getAttribute("href");
+  const next = digest.getByRole("button", { name: "下一张精选" });
+  await next.click();
+  await expect(read).not.toHaveAttribute("href", initial!);
+  await expect(digest.locator("img")).not.toHaveAttribute("src", covers[0]);
+  await expect(digest.locator("h1 a")).toHaveAttribute("href", (await read.getAttribute("href"))!);
+  await expect.poll(() => digest.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await digest.getByRole("button", { name: "上一张精选" }).click();
+  await expect(read).toHaveAttribute("href", initial!);
+});

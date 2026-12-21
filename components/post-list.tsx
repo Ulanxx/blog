@@ -1,9 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Post } from "@/modules/blog/frontmatter";
-import { Icon } from "./icon";
 
-export function titleOf(post: Post) {
+export function titleOf(post: Pick<Post, "title">) {
   return post.title.replace(/^AI 每日精选\s*\d*\s*[·|｜：:]\s*/, "");
 }
 
@@ -43,28 +42,5 @@ export function PostList({ posts }: { posts: Post[] }) {
         </Link>
       ))}
     </div>
-  );
-}
-
-export function Lead({ post }: { post: Post }) {
-  const href = "/blog/" + post.slug;
-  return (
-    <section className="lead">
-      <div className="lead-text">
-        <div className="byline">
-          <Link href="/daily"><Icon name="paper" size={19}/>AI 每日精选</Link>
-          <time dateTime={post.date}>{post.date.replaceAll("-", " / ")}</time>
-        </div>
-        <h1><Link href={href}>{titleOf(post)}</Link></h1>
-        <p>{post.summary}</p>
-        <div className="lead-actions">
-          <Link className="primary" href={href}>阅读本期<Icon name="arrow"/></Link>
-          <Link className="more" href="/daily">往期精选</Link>
-        </div>
-      </div>
-      <Link href={href} aria-label={"阅读：" + titleOf(post)} className="art" tabIndex={-1}>
-        <Image src={"/covers/" + (topicCover(post) || "daily") + ".webp"} alt="" width={1250} height={834} unoptimized priority />
-      </Link>
-    </section>
   );
 }
