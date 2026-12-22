@@ -7,6 +7,7 @@ import { getSiteConfig } from "@/config/site.config";
 import { listPosts } from "@/modules/blog";
 import { artworkUrl, postArtwork } from "@/modules/blog/artwork";
 import { practiceSeries } from "@/modules/blog/home";
+import { replaySeries } from "@/modules/blog/replay";
 import type { Post } from "@/modules/blog/frontmatter";
 import styles from "@/components/library.module.css";
 
@@ -16,7 +17,7 @@ export const metadata = { title: "实践文档" };
 function guide(post: Post) {
   return {
     href: "/blog/" + post.slug,
-    title: post.title.replace(/^Agent 外循环实践\s*\d+\s*[：:]\s*/, ""),
+    title: post.title.replace(/^Agent (外循环实践|回放)\s*\d+\s*[：:]\s*/, ""),
     summary: post.summary, cover: postArtwork(post),
   };
 }
@@ -24,14 +25,16 @@ function guide(post: Post) {
 export default async function DocsPage() {
   const [posts, courses] = await Promise.all([listPosts(), library().catch(() => null)]);
   const series = practiceSeries(posts);
+  const replay = replaySeries(posts);
   const projects = ["code-first-diff", "agent-resume"];
   const practice = ["outer-loop-first-replay", "outer-loop-release-gate", "outer-loop-replay-isolation", "outer-loop-evidence"];
   function ordered(slugs: string[]) {
     return slugs.flatMap((slug) => posts.filter((post) => post.slug === slug)).map(guide);
   }
   const additions = posts.filter((p) => p.tags.includes("实践文档")
-    && !series.includes(p) && !practice.includes(p.slug) && !projects.includes(p.slug));
+    && !series.includes(p) && !replay.includes(p) && !practice.includes(p.slug) && !projects.includes(p.slug));
   const groups = [
+    { id: "replay", title: "Agent 回放专题", description: "用一段重复的播客片头，练习从失败现场重建一套可验收的测试。", items: replay.map(guide) },
     { id: "practice", title: "Agent 外循环实践", description: "用一组虚构的退款案例，跟踪一次任务从发现问题到上线观察的全过程。", items: series.map(guide) },
     { id: "exercises", title: "外循环动手练习", description: "从一条失败记录开始，动手写回归测试、比较版本并制定发布条件。", items: [...ordered(practice), ...additions.map(guide)] },
     ...(courses ?? []).map((group) => ({
@@ -54,15 +57,16 @@ export default async function DocsPage() {
           <nav aria-label="专题目录">
             <h2>专题目录</h2>
             {groups.map((group) => (
-              <a key={group.id} href={"#" + group.id}>{group.title}<small>{group.items.length}</small></a>
+              <a key={group.id} href={group.id === "replay" ? "/docs/replay" : "#" + group.id}>{group.title}<small>{group.items.length}</small></a>
             ))}
           </nav>
           <div>
             {!courses && <p className="blank">部分专栏暂时无法加载，可先阅读下方文档。</p>}
             {groups.map((group) => (
               <section id={group.id} key={group.id} className={styles.group}>
-                <h2>{group.title}</h2>
+                <h2>{group.id === "replay" ? <Link href="/docs/replay">{group.title} →</Link> : group.title}</h2>
                 <p>{group.description}</p>
+                {group.id === "replay" && <Link href="/docs/replay#lab" className="return mt-3">打开交互实验 · 36 条请求为什么只对了 24 条？ →</Link>}
                 <div className={styles.docsGrid}>
                   {group.items.map((item, i) => (
                     <Link href={item.href} key={item.href} className={styles.document}>
@@ -70,7 +74,7 @@ export default async function DocsPage() {
                         <Image src={item.cover} alt="" width={800} height={480} unoptimized />
                       </div>
                       <div>
-                        <h3>{group.id === "practice" && <small>{String(i + 1).padStart(2, "0")}</small>}{item.title}</h3>
+                        <h3>{(group.id === "practice" || group.id === "replay") && <small>{String(i + 1).padStart(2, "0")}</small>}{item.title}</h3>
                         <p>{item.summary}</p>
                       </div>
                     </Link>

@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/daily`, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/bookmarks`, changeFrequency: "daily", priority: 0.8 },
     { url: `${base}/docs`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/docs/replay`, changeFrequency: "weekly", priority: 0.8 },
   ];
 
   const postPages: MetadataRoute.Sitemap = posts.map((post) => ({
