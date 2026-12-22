@@ -16,6 +16,7 @@ export default async function HomePage() {
   const { editions, stories, series, exercises } = homeSections(posts);
   const day = Math.floor((Date.now() + 8 * 3600000) / 86400000);
   const guides = [
+    { label: "Agent 回放专题", title: "换个分组还能拿满分吗？动手回放 36 条请求", href: "/docs/replay" },
     ...exercises.map((post) => ({
       label: post.tags[0], title: post.title, href: "/blog/" + post.slug,
     })),

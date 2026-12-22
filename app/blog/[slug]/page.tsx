@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { postArtwork } from "@/modules/blog/artwork";
+import { replayExperiment, replaySeries } from "@/modules/blog/replay";
 import { createHash } from "node:crypto";
 import { MarkdownBody } from "@/components/markdown-body";
 import type { ComponentProps } from "react";
@@ -66,7 +67,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       {item && <BookmarkButton item={item} />}
     </>;
   }
-  const siblings = posts.filter((item) => isDailyPost(item) === daily && isOriginal(item) === isOriginal(post));
+  const chapters = replaySeries(posts);
+  const inSeries = chapters.includes(post);
+  const siblings = inSeries ? chapters.reverse() : posts.filter((item) =>
+    !chapters.includes(item) && isDailyPost(item) === daily && isOriginal(item) === isOriginal(post));
   const index = siblings.indexOf(post);
   const newer = siblings[index - 1];
   const older = siblings[index + 1];
@@ -76,8 +80,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <SiteHeader site={site} />
       <main className="page-shell reading">
         <div className="article-wrap">
-          <Link className="return" href={daily ? "/daily" : "/blog"}>
-            <Icon name="back" size={16} />{daily ? "AI 每日精选" : "博客"}
+          <Link className="return" href={inSeries ? "/docs/replay" : daily ? "/daily" : "/blog"}>
+            <Icon name="back" size={16} />{inSeries ? "Agent 回放专题" : daily ? "AI 每日精选" : "博客"}
           </Link>
           <article data-revision={post.markdown ? createHash("sha256").update(post.markdown).digest("hex") : undefined}>
             <h1>{titleOf(post)}</h1>
@@ -86,6 +90,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             </div>
             <Image src={postArtwork(post)} width={800} height={480} className="article-cover" alt="" priority unoptimized />
             <p className="standfirst">{post.summary}</p>
+            {(inSeries || slug === replayExperiment) && <Link className="return mb-6" href="/docs/replay#lab">动手实验 · 切换 36 条请求的分组方式 →</Link>}
             <ReadingTools key={slug} mobile />
             <div className="prose">
               {post.markdown ? (

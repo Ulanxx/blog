@@ -8,6 +8,7 @@ export async function GET() {
   return Response.json({
     partial: !docs,
     items: [
+      { title: "Agent 回放专题", href: "/docs/replay", kind: "专题", text: "实践文档 交互实验 播客 失败复现 分组泄漏 工具模拟 回放评测 验收" },
       ...posts.map((p) => ({
         title: p.title, href: "/blog/" + p.slug, kind: isDailyPost(p) ? "每日精选" : "博客",
         text: [p.summary, ...p.tags].join(" "),

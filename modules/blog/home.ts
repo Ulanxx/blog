@@ -1,6 +1,7 @@
 import type { Post } from "./frontmatter";
 import { isDailyPost, isOriginal } from "./index";
 import { postArtwork } from "./artwork";
+import { replaySeries } from "./replay";
 
 function illustrated(posts: Post[]) {
   return posts.map((post) => {
@@ -17,7 +18,8 @@ export function practiceSeries(posts: Post[]) {
 export function homeSections(posts: Post[]) {
   const originals = posts.filter(isOriginal);
   const series = practiceSeries(originals);
-  const rest = originals.filter((p) => !series.includes(p));
+  const replay = replaySeries(originals);
+  const rest = originals.filter((p) => !series.includes(p) && !replay.includes(p));
   return {
     editions: illustrated(posts.filter(isDailyPost).slice(0, 5)),
     stories: illustrated(rest.filter((p) => !p.tags.includes("实践文档")).slice(0, 4)),
