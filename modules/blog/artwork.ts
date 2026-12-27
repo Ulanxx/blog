@@ -7,8 +7,8 @@ export function artworkUrl(href: string, title: string, text: string) {
   return "/artwork/" + key;
 }
 
-export function postArtwork(post: Post) {
-  return artworkUrl("/blog/" + post.slug, post.title, [post.summary, ...post.tags].join(" "));
+export function postArtwork(post: Post, lang: "zh" | "en" = "zh") {
+  return post.cover ?? artworkUrl((lang === "en" ? "/en" : "") + "/blog/" + post.slug, post.title, [post.summary, ...post.tags].join(" "));
 }
 
 type Art = { sky: [string, string]; paths: [string, string][] };

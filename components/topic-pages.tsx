@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { notFound } from "next/navigation";
 import { getSiteConfig } from "@/config/site.config";
 import { listPosts } from "@/modules/blog";
+import { listEnglishPosts } from "@/modules/blog/translations";
 import { localized, related, topicItems, type Locale } from "@/modules/blog/topics";
 import { CaseChart } from "./case-chart";
 import { Icon } from "./icon";
@@ -73,7 +74,8 @@ function Studies({ lang, index = false }: Language & { index?: boolean }) {
   </section>;
 }
 
-export function EnglishHome() {
+export async function EnglishHome() {
+  const articles = await listEnglishPosts();
   return <>
     <Header lang="en" />
     <main className={"page-shell " + styles.page}>
@@ -86,6 +88,14 @@ export function EnglishHome() {
         </div>
         <TopicPrint id="bridge" />
       </header>
+      {articles.length > 0 && <section id="articles" className={styles.studies} aria-labelledby="articles-heading">
+        <div className={styles.heading}><h2 id="articles-heading">Latest articles</h2></div>
+        {articles.slice(0, 4).map(post => <Link href={"/en/blog/" + post.slug} key={post.slug}>
+          <b>{post.date}</b>
+          <div><h3>{post.title}</h3><p>{post.summary}</p></div>
+          <Icon name="arrow" size={24}/>
+        </Link>)}
+      </section>}
       <TopicShelf lang="en" />
       <Studies lang="en" />
     </main>

@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { pairedPaths, localized } from "@/modules/blog/topics";
 import { getSiteConfig } from "@/config/site.config";
+import { listEnglishPosts, postLanguages } from "@/modules/blog/translations";
 import { listPosts } from "@/modules/blog";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = getSiteConfig();
   const base = site.url.replace(/\/$/, "");
-  const posts = await listPosts();
+  const [posts, translations] = await Promise.all([listPosts(), listEnglishPosts()]);
+  const translatedSlugs = new Set(translations.map(post => post.slug));
 
   const staticPages: MetadataRoute.Sitemap = [
     ...pairedPaths.flatMap((path) => {
@@ -23,12 +25,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/docs/replay`, changeFrequency: "weekly", priority: 0.8 },
   ];
 
-  const postPages: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${base}/blog/${post.slug}`,
-    lastModified: new Date(`${post.date}T00:00:00+08:00`),
-    changeFrequency: "monthly",
-    priority: 0.7,
-  }));
+  const postPages = posts.flatMap<MetadataRoute.Sitemap[number]>((post) => {
+    const languages = postLanguages(post.slug, base);
+    const lastModified = new Date(`${post.date}T00:00:00+08:00`);
+    return translatedSlugs.has(post.slug)
+      ? Object.values(languages).map(url => ({ url, lastModified, alternates: { languages }, priority: 0.7 }))
+      : [{ url: languages["zh-CN"], lastModified, changeFrequency: "monthly" as const, priority: 0.7 }];
+  });
 
   return [...staticPages, ...postPages];
 }

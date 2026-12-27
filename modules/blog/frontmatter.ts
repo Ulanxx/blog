@@ -13,6 +13,7 @@ export const postFrontmatterSchema = z.object({
   summary: z.string().min(1, "摘要不能为空"),
   tags: z.array(z.string().min(1)).default([]),
   draft: z.boolean().default(false),
+  cover: z.string().regex(/^\/blog-images\/[a-z0-9-]+\.jpg$/).optional(),
 });
 
 export type PostFrontmatter = z.infer<typeof postFrontmatterSchema>;

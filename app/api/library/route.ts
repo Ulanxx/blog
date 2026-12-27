@@ -1,3 +1,4 @@
+import { listEnglishPosts } from "@/modules/blog/translations";
 import { searchTopics } from "@/modules/blog/topics";
 import { library } from "@/app/lib/library";
 import { isDailyPost, listPosts } from "@/modules/blog";
@@ -6,7 +7,16 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const lang = new URL(request.url).searchParams.get("lang");
-  if (lang === "en") return Response.json({ partial: false, items: searchTopics("en") });
+  if (lang === "en") {
+    const posts = await listEnglishPosts();
+    return Response.json({ partial: false, items: [
+      ...posts.map(post => ({
+        title: post.title, href: "/en/blog/" + post.slug, kind: "Article",
+        text: [post.summary, ...post.tags].join(" "),
+      })),
+      ...searchTopics("en"),
+    ] });
+  }
   if (lang !== null && lang !== "zh") return Response.json({ error: "Unsupported language" }, { status: 400 });
   const [posts, docs] = await Promise.all([listPosts(), library().catch(() => null)]);
   return Response.json({
