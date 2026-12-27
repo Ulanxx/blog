@@ -22,6 +22,14 @@ const labs = {
   replay: ({ en }: { en: boolean }) => <div className={replayStyles.page}><ReplayLab en={en} /></div>,
 };
 
+function sourceExercise() {
+  const origin = process.env.NEXT_PUBLIC_ZHEYE_ORIGIN;
+  if (!origin || !URL.canParse(origin)) return;
+  const url = new URL(origin);
+  if (url.protocol !== "https:" || url.username || url.password) return;
+  return new URL("/en/?utm_source=zmzai_blog&utm_medium=referral&utm_campaign=source_check", url).href;
+}
+
 type Language = { lang: Locale };
 function Header({ lang }: Language) {
   const site = getSiteConfig();
@@ -114,6 +122,7 @@ export async function TopicDetail({ lang, kind, params }: Language & { kind: "to
   const next = items[(items.indexOf(item) + 1) % items.length];
   const en = lang === "en";
   const study = kind === "cases";
+  const exercise = study && item.id === "grading" ? sourceExercise() : undefined;
   const body = study ? await readFile(process.cwd() + "/content/cases/" + item.id + "." + lang + ".md", "utf8") : "";
   const [intro, ...parts] = body.split(/^## /m);
   const sections = parts.map(part => {
@@ -148,6 +157,11 @@ export async function TopicDetail({ lang, kind, params }: Language & { kind: "to
               {sections.map(({ heading, text }, i) => <section key={heading}>
                 <h2 id={"part-" + (i + 1)}>{heading}</h2>
                 <MarkdownBody>{text}</MarkdownBody>
+                {exercise && i === 0 && <a className={styles.exercise} href={exercise}>
+                  <span>{en ? "Check the 20-store claim in Zheye" : "用折页核对这 20 家门店的原文"}
+                    <small>{en ? "One-minute interactive example · No sign-up" : "一分钟英文互动示例 · 无需注册"}</small>
+                  </span><Icon name="arrow" />
+                </a>}
               </section>)}
               <Link className={styles.more} href={item.href + "#lab"}>{en ? "Try it yourself" : "动手验证"} <Icon name="arrow"/></Link>
             </Suspense>
