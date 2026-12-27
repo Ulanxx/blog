@@ -42,6 +42,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  outputFileTracingIncludes: { "/docs/agent-courses/**": ["./content/agent-courses/**/*"] },
   reactStrictMode: true,
   serverExternalPackages: ["ali-oss"],
   // 私有 TS 包，需显式转译
@@ -59,6 +60,13 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/docs/agent-courses/:courseId/asset/:assetPath*",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: "default-src 'none'; frame-ancestors 'none'; sandbox",
+        }],
       },
       {
         source: "/artwork/:key",

@@ -10,6 +10,7 @@ import { practiceSeries } from "@/modules/blog/home";
 import { replaySeries } from "@/modules/blog/replay";
 import type { Post } from "@/modules/blog/frontmatter";
 import styles from "@/components/library.module.css";
+import { learningPaths } from "@/app/docs/agent-courses/data";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "实践文档" };
@@ -34,6 +35,10 @@ export default async function DocsPage() {
   const additions = posts.filter((p) => p.tags.includes("实践文档")
     && !series.includes(p) && !replay.includes(p) && !practice.includes(p.slug) && !projects.includes(p.slug));
   const groups = [
+    { id: "agent-courses", title: "Agent 学习路线与课程", description: "选择一条主线，再按需补基础、手写 Agent 和工程实践。", items: learningPaths.map((path) => {
+      const href = "/docs/agent-courses#" + path.id;
+      return { href, title: path.title, summary: path.summary, cover: artworkUrl(href, path.title, path.summary) };
+    }) },
     { id: "replay", title: "Agent 回放专题", description: "用一段重复的播客片头，练习从失败现场重建一套可验收的测试。", items: replay.map(guide) },
     { id: "practice", title: "Agent 外循环实践", description: "用一组虚构的退款案例，跟踪一次任务从发现问题到上线观察的全过程。", items: series.map(guide) },
     { id: "exercises", title: "外循环动手练习", description: "从一条失败记录开始，动手写回归测试、比较版本并制定发布条件。", items: [...ordered(practice), ...additions.map(guide)] },

@@ -1,0 +1,108 @@
+{
+  "id": "microsoft-ai-agents-for-beginners",
+  "title": "Microsoft AI Agents for Beginners",
+  "description": "微软 AI 智能体入门课程：从基本概念到工具、RAG、多智能体与生产部署。中文内容由上游自动翻译，请以英文原文为准。",
+  "sourceUrl": "https://github.com/microsoft/ai-agents-for-beginners",
+  "courseUrl": "https://github.com/microsoft/ai-agents-for-beginners",
+  "revision": "f0de570ad689264df1af32b379bc1c1fce498363",
+  "license": "MIT",
+  "licenseUrl": "https://github.com/microsoft/ai-agents-for-beginners/blob/main/LICENSE",
+  "chapters": [
+    {
+      "id": "00-course-setup",
+      "title": "00 · 课程设置",
+      "file": "translations/zh-CN/00-course-setup/README.md"
+    },
+    {
+      "id": "01-intro-to-ai-agents",
+      "title": "01 · AI 智能体简介与智能体应用场景",
+      "file": "translations/zh-CN/01-intro-to-ai-agents/README.md"
+    },
+    {
+      "id": "02-explore-agentic-frameworks",
+      "title": "02 · 探索 AI 智能体框架",
+      "file": "translations/zh-CN/02-explore-agentic-frameworks/README.md"
+    },
+    {
+      "id": "03-agentic-design-patterns",
+      "title": "03 · AI 智能体设计原则",
+      "file": "translations/zh-CN/03-agentic-design-patterns/README.md"
+    },
+    {
+      "id": "04-tool-use",
+      "title": "04 · 工具使用设计模式",
+      "file": "translations/zh-CN/04-tool-use/README.md"
+    },
+    {
+      "id": "05-agentic-rag",
+      "title": "05 · 智能体式 RAG",
+      "file": "translations/zh-CN/05-agentic-rag/README.md"
+    },
+    {
+      "id": "06-building-trustworthy-agents",
+      "title": "06 · 构建可信赖的 AI 智能体",
+      "file": "translations/zh-CN/06-building-trustworthy-agents/README.md"
+    },
+    {
+      "id": "07-planning-design",
+      "title": "07 · 规划设计",
+      "file": "translations/zh-CN/07-planning-design/README.md"
+    },
+    {
+      "id": "08-multi-agent",
+      "title": "08 · 多智能体设计模式",
+      "file": "translations/zh-CN/08-multi-agent/README.md"
+    },
+    {
+      "id": "09-metacognition",
+      "title": "09 · AI 智能体中的元认知",
+      "file": "translations/zh-CN/09-metacognition/README.md"
+    },
+    {
+      "id": "10-ai-agents-production",
+      "title": "10 · 生产环境中的 AI 智能体：可观测性与评估",
+      "file": "translations/zh-CN/10-ai-agents-production/README.md"
+    },
+    {
+      "id": "11-agentic-protocols",
+      "title": "11 · 使用智能体协议（MCP、A2A 和 NLWeb）",
+      "file": "translations/zh-CN/11-agentic-protocols/README.md"
+    },
+    {
+      "id": "12-context-engineering",
+      "title": "12 · AI 代理的上下文工程",
+      "file": "translations/zh-CN/12-context-engineering/README.md"
+    },
+    {
+      "id": "13-agent-memory",
+      "title": "13 · AI Agent 的记忆",
+      "file": "translations/zh-CN/13-agent-memory/README.md"
+    },
+    {
+      "id": "14-microsoft-agent-framework",
+      "title": "14 · 探索 Microsoft Agent Framework",
+      "file": "translations/zh-CN/14-microsoft-agent-framework/README.md"
+    },
+    {
+      "id": "15-browser-use",
+      "title": "15 · 构建计算机使用代理（CUA）",
+      "file": "translations/zh-CN/15-browser-use/README.md"
+    },
+    {
+      "id": "16-deploying-scalable-agents",
+      "title": "16 · 使用 Microsoft Foundry 部署可扩展智能体",
+      "file": "translations/zh-CN/16-deploying-scalable-agents/README.md"
+    },
+    {
+      "id": "17-creating-local-ai-agents",
+      "title": "17 · 使用 Microsoft Foundry Local 和 Qwen 创建本地 AI 智能体",
+      "file": "translations/zh-CN/17-creating-local-ai-agents/README.md"
+    },
+    {
+      "id": "18-securing-ai-agents",
+      "title": "18 · 使用加密回执保护 AI 智能体",
+      "file": "translations/zh-CN/18-securing-ai-agents/README.md"
+    }
+  ],
+  "translationNotice": "本课程中文内容由机器翻译，可能存在偏差；请以英文原文为准。"
+}
