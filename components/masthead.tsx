@@ -12,7 +12,7 @@ type Result = { href: string; title: string; kind: string; text: string };
 
 function Search({ en }: { en: boolean }) {
   const label = en ? "Search" : "搜索全站";
-  const prompt = en ? "Search topics and cases" : "搜索文章和文档";
+  const prompt = en ? "Search articles, topics and cases" : "搜索文章和文档";
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<{ items: Result[]; partial: boolean }>();
@@ -57,7 +57,7 @@ function Search({ en }: { en: boolean }) {
         </div>
         <div className="results">
           <p role="status">{en
-            ? error ? "Search unavailable. Please try again." : !results ? "Loading…" : !results.length ? "No matches. Try another search." : query ? "Results (" + results.length + ")" : "Topics and case studies"
+            ? error ? "Search unavailable. Please try again." : !results ? "Loading…" : !results.length ? "No matches. Try another search." : query ? "Results (" + results.length + ")" : "Articles, topics and case studies"
             : error ? "搜索暂不可用，请稍后重试" : !results ? "正在加载…" : !results.length ? "没有匹配的内容，换个关键词试试" : query ? results.length + " 条结果" : "文章和文档"}</p>
           {index?.partial && <p>文档暂时无法加载</p>}
           {results?.map((item) => <Link href={item.href} key={item.href} onClick={() => dialog.current?.close()}>
@@ -69,7 +69,7 @@ function Search({ en }: { en: boolean }) {
   );
 }
 
-export function Masthead({ brand, account }: { brand: string; account?: string }) {
+export function Masthead({ brand, account, alternateHref }: { brand: string; account?: string; alternateHref?: string }) {
   const path = usePathname();
   const en = path === "/en" || path.startsWith("/en/");
   const feedLabel = en ? "English RSS feed" : "订阅 RSS";
@@ -82,7 +82,7 @@ export function Masthead({ brand, account }: { brand: string; account?: string }
         <Link key={href} href={href} aria-current={href === active ? "page" : undefined}>{label}</Link>)}</nav>
       <div className="utilities">
         <Search en={en} />
-        <a className="language" href={alternatePath(path)} hrefLang={en ? "zh-CN" : "en"} lang={en ? "zh-CN" : "en"}>{en ? "中文" : "English"}</a>
+        <a className="language" href={alternateHref ?? alternatePath(path)} hrefLang={en ? "zh-CN" : "en"} lang={en ? "zh-CN" : "en"}>{en ? "中文" : "English"}</a>
         <a href={en ? "/en/feed.xml" : "/feed.xml"} title={feedLabel} aria-label={feedLabel}><Icon name="rss" size={20}/></a>
         {en ? null : account ? <><Link className="account" href="/account/security">{account}</Link><LogoutButton /></>
           : <Link className="sign-in" href="/login">登录</Link>}

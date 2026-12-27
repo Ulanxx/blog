@@ -148,3 +148,26 @@ test("缓存脚本后中英文长文能保留服务端正文并正常接管搜�
   }));
   expect(warnings).toEqual([]);
 });
+
+test("Memory 发布文章在中英文博客之间双向切换", async ({ page, request }) => {
+  const path = "/blog/memory-preview-policy";
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto(path);
+  await expect(page.locator("article h1")).toContainText("用 Memory 核对两次评审");
+  await expect(page.locator('article a[href="https://github.com/zmzai-cloud/memory"]')).toBeVisible();
+  await expect(page.locator('article a[href="https://memory.zmzai.cloud/site/zh/docs/learn/"]')).toBeVisible();
+  await expect(page.locator('article img.article-cover')).toHaveAttribute("src", "/blog-images/memory-preview-policy-zh.jpg");
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp("/en" + path + "$"));
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("article h1")).toContainText("What about the PDF?");
+  await expect(page.locator('article a[href="https://memory.zmzai.cloud/site/en/docs/learn/"]')).toBeVisible();
+  await expect(page.locator('article h2')).toHaveCount(8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "中文", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(path + "$"));
+  const library = await (await request.get("/api/library?lang=en")).json();
+  expect(library.items).toContainEqual(expect.objectContaining({ href: "/en" + path, kind: "Article" }));
+  expect(await (await request.get("/en/feed.xml")).text()).toContain("/en" + path);
+  expect((await request.get("/en/blog/missing-translation")).status()).toBe(404);
+});

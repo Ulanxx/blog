@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { postArtwork } from "@/modules/blog/artwork";
+import { getEnglishPost, postLanguages } from "@/modules/blog/translations";
 import { replayExperiment, replaySeries } from "@/modules/blog/replay";
 import { createHash } from "node:crypto";
 import { MarkdownBody } from "@/components/markdown-body";
@@ -31,14 +32,17 @@ export async function generateMetadata({
   if (!post) {
     return {};
   }
+  const english = await getEnglishPost(slug);
   return {
     title: post.title,
+    ...(english && { alternates: { canonical: "/blog/" + slug, languages: postLanguages(slug) } }),
     description: post.summary,
     openGraph: {
       title: post.title,
       description: post.summary,
       type: "article",
       publishedTime: post.date,
+      ...(post.cover && { images: [post.cover] }),
     },
   };
 }
@@ -58,6 +62,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     `@/content/blog/${slug}.mdx`
   )).default;
 
+  const english = await getEnglishPost(slug);
   const daily = isDailyPost(post);
   const sources = await dailySources(post);
   function SourceLink(props: ComponentProps<"a">) {
@@ -77,7 +82,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <>
-      <SiteHeader site={site} />
+      <SiteHeader site={site} alternateHref={english ? "/en/blog/" + slug : undefined} />
       <main className="page-shell reading">
         <div className="article-wrap">
           <Link className="return" href={inSeries ? "/docs/replay" : daily ? "/daily" : "/blog"}>
@@ -88,7 +93,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <div className="byline"><b>{post.tags.join(" · ")}</b><time>{post.date}</time>
               <BookmarkButton item={{ title: titleOf(post), href: "/blog/" + slug, category: post.tags[0] ?? "博客", date: post.date }} />
             </div>
-            <Image src={postArtwork(post)} width={800} height={480} className="article-cover" alt="" priority unoptimized />
+            <Image src={postArtwork(post)} width={post.cover ? 1200 : 800} height={post.cover ? 630 : 480}
+              className="article-cover" style={post.cover ? { aspectRatio: "1200 / 630" } : undefined} alt="" priority unoptimized />
             <p className="standfirst">{post.summary}</p>
             {(inSeries || slug === replayExperiment) && <Link className="return mb-6" href="/docs/replay#lab">动手实验 · 切换 36 条请求的分组方式 →</Link>}
             <ReadingTools key={slug} mobile />

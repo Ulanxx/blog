@@ -1,0 +1,147 @@
+---
+title: "No sign-in to preview a proof. What about the PDF?"
+date: "2026-12-27"
+summary: "Two design reviews, eight days apart, and a customer waiting for an answer. Try this Memory exercise to see what changed, what stayed the same, and what the notes can’t tell you."
+tags: ["Memory", "Zheye", "AI memory", "Product practice"]
+draft: false
+cover: "/blog-images/memory-preview-policy-en.jpg"
+---
+
+> June 3 sign-in policy → June 11 preview exception → a customer asks for the PDF → what can we promise?
+
+“Great, they can see the proof without creating an account. Shall I tell them to go ahead and download the PDF?”
+
+I’d pause before sending that email.
+
+Imagine you’re building a tool for reviewing proofs. You have two sets of meeting notes. Search for “sign in” and you find both. One says people need an account to see a proof. The other says they can open it right away. Search for “export” and the notes agree. The person writing the email may have stopped reading halfway through the newer entry.
+
+I built [Memory](https://memory.zmzai.cloud/en) to help people find their way back to decisions like this one. It gives you a place to organize project memories, search them in your own words, and check the sources behind an answer. Hindsight handles the work of extracting and retrieving memories. If you write in Zheye, you can choose which pages to sync with a compatible Memory instance.
+
+Memory v0.1.0 is now available under the Apache 2.0 license. Try the review exercise in the browser, follow the learning center for a first project, or run it on your own machine.
+
+[Memory website](https://memory.zmzai.cloud/en) · [Learning center](https://memory.zmzai.cloud/site/en/docs/learn/) · [GitHub source](https://github.com/zmzai-cloud/memory) · [Version 0.1.0](https://github.com/zmzai-cloud/memory/releases/tag/v0.1.0)
+
+Here’s a small, fictional project you can put in Memory yourself. We’ll try to answer three questions. The last one is deliberately unanswerable from the notes.
+
+## Write down your answer first
+
+These two notes are short enough to read together. That makes them a useful test. We can decide what a good answer looks like before we ask a model for one.
+
+**June 3 · First design review**
+
+> On June 3, the Proof Review team decided that visitors opening a shared link must sign in before they can preview the proof. Exporting a PDF also requires sign-in.
+
+**June 11 · Second design review**
+
+> On June 11, the Proof Review team changed the sign-in rule for shared links. Invited reviewers only need to read the proof, and asking them to register interrupts the review. Anyone with the link can preview the proof without signing in. Exporting a PDF still requires sign-in. This decision replaces the June 3 preview rule.
+
+Cover the notes for a moment. Can the customer open the proof right away? Can they save a PDF to their computer? If they try the link today, will they definitely see the new behavior?
+
+I’d qualify the first answer in an email. “Under the design approved on June 11, anyone with the link can preview the proof.” The next sentence is easier. “You’ll still need to sign in to export a PDF.” To answer the third question I need a release record.
+
+Here’s my answer key for the exercise.
+
+| Question | What the notes support | Where to check |
+| --- | --- | --- |
+| Who can preview? | Anyone with the link, without signing in | June 11, third sentence |
+| Who can export? | Sign-in is still required | Both notes |
+| Why did the team change the rule? | Registration interrupted people who only needed to read the proof | June 11, second sentence |
+| When did it ship? | Neither note says | Find the production release record |
+
+The last row decides whether I send the email or check with the person who deployed the change.
+
+## Keep the date of the decision separate from the upload date
+
+Create a memory bank called **Proof Review**. Open it, add the June 3 note as a new memory, and set its event date to June 3. Repeat for June 11. Pick the same year for both. Once processing finishes, open global search and select only this bank.
+
+I put the project name, action and date in the text itself. If a single excerpt turns up six months from now, the reader still knows which project and decision it belongs to. You can also give both entries a shared tag like “review links.”
+
+For a useful variation, enter the newer note first. Then add the older note. Someone on a project will eventually find a month’s worth of missing minutes and upload them all on a Friday. If we treat the last upload as the latest decision, a bit of housekeeping can make it look as though the team reversed its position.
+
+There’s a good reason to keep the old note. A tester might find an existing test that starts with “Check that opening the link takes you to sign-in.” They want to know why that step is there and whether to remove it. A one-line summary of the current policy leaves them guessing.
+
+You can also do this exercise in [Zheye](https://zheye.zmzai.cloud/) if your version supports the server and its sign-in method. Cloud sign-in does not link an account on a self-hosted instance. Save the notes as separate Markdown pages. In the sync manager, select those two pages. Sync sends the space name and the selected pages’ relative paths, titles and text. Check the filenames as well as the contents before sending them.
+
+Pick one way to add the notes. Doing both introduces duplicate sources into a deliberately tiny exercise.
+
+## Search the way a customer would ask
+
+I’d start with semantic search and type a question a customer might actually send.
+
+> Does a client need an account just to take a quick look at the artwork?
+
+I’ve avoided the phrases “shared link” and “preview.” I want to see which records surface when I change the vocabulary. Then I’d try “Proof Review shared link export PDF” and compare the results.
+
+The first search is a chance to find out why the team changed something. The second is a chance to find out where the change stops. A result that says “The team simplified sign-in” leaves both questions open. It could mean that visitors can skip registration, or that the team switched from text messages to QR codes.
+
+Where a result has a source document, open it and read the sentences on either side of the match. Look for words such as *still*, *only*, *except* and *replaces*. In the second note, a single word, *still*, tells us that the export rule survived the review.
+
+If the June 11 note is missing, check the background tasks and the bank selection. Try a keyword or tag filter inside the bank. If you can find the entry there but it takes a second question to retrieve it, keep the first question as a test case. It’s exactly the one your customer would ask.
+
+Memory also has a recall playground. Try several versions of the same question and compare which records appear and how they rank. An old policy can be a very close semantic match for a new one. The sentence that says the new decision replaces the June 3 preview rule is what lets us work out which one applies.
+
+## Ask one question that’s easy to get wrong
+
+If your Memory instance has an answer model configured, switch to Q&A. Keep just **Proof Review** selected, even though the interface lets you ask across several banks.
+
+> A customer has a shared link to a proof. Under the latest review decision, what can they do immediately? What still requires sign-in? Why did the team change the policy? When did it go live? Cite the evidence for each answer and flag anything the notes don’t cover.
+
+Suppose the reply says, “As of June 11, all customers can open and download a PDF directly.”
+
+“All customers” loses the condition that visitors have the link. “Download a PDF” extends the preview exception to an entirely different action. “As of June 11” quietly turns a meeting date into a release date. Even if the sentence ends in two citation numbers, I’d edit all three claims.
+
+Here’s the draft I would be comfortable passing to a colleague for review.
+
+> On June 11 the team agreed to let anyone with the link preview the proof without signing in, so reviewers could read it without registering. PDF export still requires sign-in. We need the production release record to confirm when the change took effect.
+
+That’s a hand-written reference answer. Your results will depend on the model, server configuration and processing status. Without an answer model you can still inspect the retrieved excerpts and compare them with the answer key.
+
+I check a citation by covering up all the other numbers in the answer. Can this one excerpt support the claim next to it? A sentence about previewing the proof can settle the first question. The sentence about the PDF needs evidence of its own.
+
+## Try again with one note missing
+
+Make a temporary bank called **Proof Review Control** and add only the June 3 entry. Deselect the other banks, check that only the control is selected, and ask the same question again. Keep both sets of sources.
+
+| Material available | What you can verify | A claim worth investigating |
+| --- | --- | --- |
+| June 3 only | The original plan required sign-in to preview | The team later waived sign-in for reviewers |
+| Both notes | June 11 explicitly replaced the preview rule | The change went live on June 11 |
+| Both notes stored, only June 3 retrieved | The answer can cite the original plan | This is the team’s latest policy |
+
+If the control run mentions registration getting in the way of a review, look at the sources first. If June 11 appears there, check the bank selection and what went into the control. If the source list contains no such explanation, check whether the model filled in a plausible reason. You’d investigate those two failures in different places.
+
+The reverse matters too. Missing a note in one search doesn’t establish that the team never changed its mind. A useful bug report includes the exact question, the banks selected and the relevant excerpts. That gives someone a way to reproduce the problem without asking for the project’s entire notebook.
+
+## Add one more piece of evidence
+
+Save the following fictional test record as a Markdown file called “June 14 acceptance test.” Upload it to the bank’s document library. Once it’s ready, search the library for “visitor export” and open the source.
+
+> On June 14, the Proof Review team tested a shared link in the test environment. Visitors could preview the proof immediately. Clicking Export PDF opened the sign-in page. The test passed.
+
+Can we send the email now?
+
+I’d add “Passed in the test environment” to the internal handoff and leave the customer email alone. The new record tells us which environment the tester used and which two actions they tried. We still have no evidence about production.
+
+I use project memories to find leads on why a decision changed. To check the environment and the exact steps a tester recorded, I want the original file. In the web app you can search the two collections separately. After uploading the test file, search the library explicitly. The earlier Q&A over project memories didn’t automatically include that file.
+
+## Share a page without sharing the whole notebook
+
+Sometimes I want a teammate to see a clean handoff while the rough notes next to it stay on my computer.
+
+First I select the pages to sync from Zheye into the corresponding memory bank. If I just want to search those notes myself, I stop there. To put a copy in a project library, I open the target library, choose the Zheye import, review the synced page and confirm the copy.
+
+Before confirming, I check who can read that library. Read-only members can also download the copy. If I revise the original on my computer tomorrow, the library still has the version I approved. I can import the page again to update it. To take the copy down, I have to remove it from the target library. A file someone has already downloaded stays with them.
+
+Before trying this with a real project, check the service’s model configuration. Memory extraction and answer generation can involve an external model provider. The fictional notes above are enough for a first pass.
+
+## What I’d ask for before sending the email
+
+I’d send a colleague one short question. “Can you share the production release record for this change, including the version and effective date?”
+
+Once we have it, we can check for a staged rollout and whether existing links are covered. Then we can decide whether to replace “under the approved design” with “you can do this today.”
+
+That’s my favorite way to try a memory tool. Pick a decision you’ve changed your mind about. Give [Memory](https://memory.zmzai.cloud/en) the two notes, come back a few days later, and ask a question in a colleague’s words. Can you recover the old decision, identify exactly what changed and spot the evidence you still need?
+
+To repeat the exercise with your own models and records, follow the [self-hosting guide](https://memory.zmzai.cloud/site/en/docs/self-host/). It also covers connecting Zheye with the instance URL and a personal access token.
+
+For a second exercise, try [a cover design request that applies to just one issue](/en/cases/memory). This time the boundary is an issue number. See whether a one-off request turns into a permanent preference when it’s time to reprint.
