@@ -1,5 +1,23 @@
 import { test, expect } from "@playwright/test";
 
+test("引用案例按部署配置展示折页实验，其他专题无推广入口", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const prefix of ["/en", ""]) {
+    await page.goto(prefix + "/cases/grading");
+    const example = page.locator('article a[href*="utm_campaign=source_check"]');
+    const origin = process.env.NEXT_PUBLIC_ZHEYE_ORIGIN;
+    if (origin) {
+      await expect(example).toHaveAttribute("href", new URL("/en/?utm_source=zmzai_blog&utm_medium=referral&utm_campaign=source_check", origin).href);
+      await expect(example).toContainText(prefix ? "20-store" : "20 家门店");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    } else {
+      await expect(example).toHaveCount(0);
+    }
+    await page.goto(prefix + "/cases/replay");
+    await expect(example).toHaveCount(0);
+  }
+});
+
 test("英文站的首页、搜索、实验、案例与语言切换", async ({ page, request }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/en");

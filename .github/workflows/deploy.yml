@@ -54,6 +54,8 @@ jobs:
             ${HK_USER}@${HK_HOST} "envget ${APP_NAME}" > .env.production
 
       - name: Build
+        env:
+          NEXT_PUBLIC_ZHEYE_ORIGIN: ${{ vars.ZHEYE_ORIGIN }}
         run: pnpm build
 
       - name: Pack artifact

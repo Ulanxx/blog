@@ -75,6 +75,10 @@
 .read { display:grid; grid-template-columns:25% minmax(0,710px); gap:7%; padding-top:38px; border-top:1px solid var(--rule); }
 .read aside { position:sticky; top:34px; align-self:start; font-size:15px; color:var(--muted); }
 .read aside a { margin-top:18px; }
+.read article a.exercise { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:24px 0; padding:16px 18px; border-left:3px solid currentColor; background:color-mix(in srgb, currentColor 6%, transparent); color:var(--accent-readable); text-decoration:none; font:600 17px/1.45 system-ui,sans-serif; }
+.exercise small { display:block; color:var(--muted); font:400 14px/1.5 system-ui,sans-serif; margin-top:4px; }
+.exercise svg { flex-shrink:0; width:20px; }
+.exercise:hover span,.exercise:focus-visible span { text-decoration:underline; text-underline-offset:3px; }
 .read article h2 { margin:36px 0 14px; }
 .read article p { color:var(--ink); margin:0 0 18px; }
 .read:lang(en) article h2 { font-size:32px; line-height:1.18; }
