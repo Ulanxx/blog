@@ -47,6 +47,7 @@ export default async function BlogIndexPage({ searchParams }: {
               {label}<small>{entries.length}</small>
             </Link>
           ))}
+          <Link href="/cases">双语案例长读 ↗</Link>
           <Link href="/docs/replay">Agent 回放专题 ↗</Link>
         </nav>
         {!active && <p className="blank">暂无文章</p>}

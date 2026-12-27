@@ -41,15 +41,16 @@ main.page-shell { min-height:68vh; }
 .blank,.results p { color:var(--muted); padding-block:20px; }
 .masthead { border-bottom:1px solid var(--color-line); }
 .bar,.wordmark,.bar nav,.utilities,.search-button,.byline,.byline a,.primary,.more,.bottom,.bottom a,.return,.tools button,.tools>a,.search-input,.results a { display:flex; align-items:center; }
-.bar { min-height:78px; gap:clamp(36px,6vw,92px); }
+.bar { min-height:78px; gap:clamp(24px,3.4vw,54px); }
 .wordmark { font-size:23px; font-weight:850; letter-spacing:-1px; line-height:1; white-space:nowrap; }
 .wordmark img { margin-right:9px; }
 .wordmark em { margin-left:6px; font:italic 600 25px/1 Georgia,serif; color:var(--blue); }
-.bar nav { align-self:stretch; gap:clamp(18px,2.4vw,38px); font-size:15px; font-weight:550; }
-.bar nav a { display:grid; align-items:center; position:relative; white-space:nowrap; }
+.bar nav { align-self:stretch; gap:clamp(14px,1.9vw,32px); font-size:15px; font-weight:550; }
+.bar nav a { align-self:stretch; display:grid; align-items:center; position:relative; white-space:nowrap; }
 .bar nav a[aria-current],.bar nav a:hover,.utilities>a:not(.sign-in):hover,.more:hover,.issue:hover h2,.bottom a:hover,.adjacent a:hover,.tools :is(a,button):hover { color:var(--blue); }
 .bar nav a[aria-current]::after { content:""; position:absolute; bottom:-1px; height:3px; background:currentColor; inset-inline:0; border-radius:3px; }
-.utilities { margin-left:auto; gap:22px; font-size:14px; }
+.utilities { margin-left:auto; gap:18px; font-size:14px; white-space:nowrap; }
+.language { font-size:14px; font-weight:650; }
 .search-button { gap:10px; background:#f5f6f8; color:var(--muted); padding:8px 10px; border:1px solid #ebedf1; border-radius:10px; }
 .search-button:hover { background:#eef1f6; }
 kbd { font:12px var(--font-mono); background:white; border:1px solid var(--color-line); padding:1px 5px; border-radius:5px; margin-left:32px; }
@@ -120,7 +121,7 @@ body:has(dialog[open]) { overflow:hidden; }
 .reader article nav { border-width:1px 0 0; }
 .page-shell :is(input:not([type="checkbox"]),select,textarea) { border-radius:10px; }
 main.page-shell>.max-w-md { background:var(--color-surface); padding:32px; border-radius:18px; border:1px solid var(--rule); }
-@media (max-width:1050px) {
+@media (max-width:1190px) {
   .search-button { border:0; background:transparent; padding:6px; color:inherit; }
   .search-button span,.search-button kbd { display:none; }
   .bar { gap:30px; }
@@ -129,7 +130,7 @@ main.page-shell>.max-w-md { background:var(--color-surface); padding:32px; borde
   .tools { position:static; display:flex; gap:24px; margin-top:22px; }
   .tools nav { display:none; }
 }
-@media (max-width:880px) {
+@media (max-width:990px) {
   .bar { flex-wrap:wrap; gap:0; padding-top:14px; }
   .bar nav { order:3; width:100%; gap:28px; height:49px; overflow-x:auto; }
   .bar nav a { height:100%; }
@@ -162,8 +163,18 @@ main.page-shell>.max-w-md { background:var(--color-surface); padding:32px; borde
   .bottom span:nth-child(2) { order:3; width:100%; }
 }
 @media (max-width:420px) {
-  .utilities:has(.account)>a[title] { display:none; }
+  .utilities>a[title] { display:none; }
   .utilities:has(.account) { gap:4px; }
+  .utilities:has(.account) button:last-child { padding-inline:4px; }
+  .utilities { gap:8px; }
+  .bar nav { gap:10px; font-size:13px; }
+}
+@media (max-width:370px) {
+  .sign-in { padding:6px 10px; }
+  .utilities .account { max-width:32px; }
+  .utilities { gap:4px; }
+  .wordmark img { width:23px; }
+  .wordmark, .wordmark em { font-size:17px; }
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; }

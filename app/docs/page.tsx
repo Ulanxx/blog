@@ -56,6 +56,7 @@ export default async function DocsPage() {
         <div className={styles.docs}>
           <nav aria-label="专题目录">
             <h2>专题目录</h2>
+            <Link href="/topics">双语实验专题 ↗</Link>
             {groups.map((group) => (
               <a key={group.id} href={group.id === "replay" ? "/docs/replay" : "#" + group.id}>{group.title}<small>{group.items.length}</small></a>
             ))}

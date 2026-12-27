@@ -1,3 +1,4 @@
+import { TopicShelf } from "@/components/topic-pages";
 import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
@@ -8,6 +9,8 @@ import { getSiteConfig } from "@/config/site.config";
 import { listPosts, titleOf } from "@/modules/blog";
 import { homeSections } from "@/modules/blog/home";
 import styles from "@/components/home.module.css";
+
+export const metadata = { alternates: { canonical: "/", languages: { "zh-CN": "/", en: "/en" } } };
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +34,7 @@ export default async function HomePage() {
       <SiteHeader site={getSiteConfig()} />
       <main className="page-shell">
         <HomeDigest key={editions[0]?.slug} editions={editions.map((p) => ({ ...p, title: titleOf(p) }))} />
+        <TopicShelf lang="zh" />
         <div className={styles.columns}>
           {stories.length > 0 && <section>
             <div className={styles.heading}>

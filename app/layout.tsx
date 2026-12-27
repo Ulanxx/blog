@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import type { Metadata, Viewport } from "next";
@@ -39,19 +40,20 @@ export const viewport: Viewport = {
   themeColor: "#FFFFFF",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const en = (await headers()).get("x-blog-locale") === "en";
   return (
-    <html lang={site.locale} className={mono.variable}>
+    <html lang={en ? "en" : site.locale} className={mono.variable}>
       <body id="top">
         {children}
         <footer className="page-shell bottom">
           <span>© {new Date().getFullYear()} ZMZAI Blog · Ulanxx</span>
-          <span>全部内容永久免费，无需登录。</span>
-          <Link href="/feed.xml"><Icon name="rss" size={15} />订阅 RSS</Link>
+          <span>{en ? "Free to read. No account required." : "全部内容永久免费，无需登录。"}</span>
+          <Link href={en ? "/en/feed.xml" : "/feed.xml"}><Icon name="rss" size={15} />{en ? "Subscribe via RSS" : "订阅 RSS"}</Link>
         </footer>
       </body>
     </html>
