@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { pairedPaths, localized } from "@/modules/blog/topics";
 import { getSiteConfig } from "@/config/site.config";
 import { listPosts } from "@/modules/blog";
 
@@ -11,7 +12,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await listPosts();
 
   const staticPages: MetadataRoute.Sitemap = [
-    { url: base, changeFrequency: "weekly", priority: 1 },
+    ...pairedPaths.flatMap((path) => {
+      const languages = { "zh-CN": base + path, en: base + localized(path, "en") };
+      return Object.values(languages).map(url => ({ url, alternates: { languages }, priority: path === "/" ? 1 : 0.8 }));
+    }),
     { url: `${base}/blog`, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/daily`, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/bookmarks`, changeFrequency: "daily", priority: 0.8 },

@@ -36,3 +36,4 @@ NNNN-short-title.md
 17. [定时新增实践文档](0017-scheduled-guides.md)（Accepted）。
 18. [服务器模型写作与审稿](0018-model-editor.md)（Accepted）。
 19. [公开文章的独立配图](0019-article-artwork.md)（Accepted）。
+20. [双语实践专题与案例](0020-bilingual-topics.md)（Accepted）。
