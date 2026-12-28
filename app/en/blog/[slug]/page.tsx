@@ -34,6 +34,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       publishedTime: post.date,
       images: [postArtwork(post, "en")],
     },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.summary,
+      images: [postArtwork(post, "en")],
+    },
   };
 }
 
@@ -41,8 +47,26 @@ export default async function EnglishPostPage({ params }: Props) {
   const { slug } = await params;
   const post = await getEnglishPost(slug);
   if (!post) notFound();
+  const site = getSiteConfig();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.summary,
+    datePublished: post.date,
+    inLanguage: "en",
+    url: new URL(postLanguages(slug).en, site.url).toString(),
+    image: new URL(postArtwork(post, "en"), site.url).toString(),
+    author: { "@type": "Person", name: site.creator.name, url: "https://github.com/Ulanxx" },
+    publisher: { "@type": "Organization", name: site.name, url: site.url },
+    keywords: post.tags.join(", "),
+  };
   return <>
-    <Masthead brand={getSiteConfig().name} alternateHref={postLanguages(slug)["zh-CN"]} />
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+    />
+    <Masthead brand={site.name} alternateHref={postLanguages(slug)["zh-CN"]} />
     <main className="page-shell reading">
       <div className="article-wrap">
         <Link className="return" href="/en#articles"><Icon name="back" size={16} /> Articles</Link>

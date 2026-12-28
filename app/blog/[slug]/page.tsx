@@ -33,16 +33,27 @@ export async function generateMetadata({
     return {};
   }
   const english = await getEnglishPost(slug);
+  const artwork = postArtwork(post);
   return {
     title: post.title,
-    ...(english && { alternates: { canonical: "/blog/" + slug, languages: postLanguages(slug) } }),
+    alternates: {
+      canonical: "/blog/" + slug,
+      ...(english ? { languages: postLanguages(slug) } : {}),
+    },
     description: post.summary,
     openGraph: {
       title: post.title,
       description: post.summary,
+      url: "/blog/" + slug,
       type: "article",
       publishedTime: post.date,
-      ...(post.cover && { images: [post.cover] }),
+      images: [artwork],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.summary,
+      images: [artwork],
     },
   };
 }
@@ -80,8 +91,26 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const newer = siblings[index - 1];
   const older = siblings[index + 1];
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: titleOf(post),
+    description: post.summary,
+    datePublished: post.date,
+    inLanguage: "zh-CN",
+    url: new URL("/blog/" + slug, site.url).toString(),
+    image: new URL(postArtwork(post), site.url).toString(),
+    author: { "@type": "Person", name: site.creator.name, url: "https://github.com/Ulanxx" },
+    publisher: { "@type": "Organization", name: site.name, url: site.url },
+    keywords: post.tags.join(", "),
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
       <SiteHeader site={site} alternateHref={english ? "/en/blog/" + slug : undefined} />
       <main className="page-shell reading">
         <div className="article-wrap">

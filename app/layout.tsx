@@ -33,6 +33,13 @@ export const metadata: Metadata = {
     title: site.name,
     description: site.description,
     siteName: site.name,
+    images: ["/icon.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: site.name,
+    description: site.description,
+    images: ["/icon.png"],
   },
 };
 
