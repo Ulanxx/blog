@@ -211,7 +211,7 @@ EMAIL_PROVIDER=smtp
 
 运行 `npm run check-config` 会拒绝生产环境中的 HTTP `APP_URL`、不完整 OSS/SMTP/Webhook 配置和弱 `AUTH_SECRET`；MongoDB 指向本机时会提示该组合不能用于 Vercel。完整步骤、安全建议、Vercel 初始化管理员命令与官方文档链接见 [生产部署与第三方 Provider](docs/DEPLOYMENT.md)。
 
-生产上线前同时配置 Atlas 与 OSS 备份，并实际做一次隔离恢复演练；管理员 JSON 导出不包含凭据，也不能替代完整备份。操作步骤见 [数据备份与恢复](docs/BACKUP_AND_RECOVERY.md)。
+上线前按[恢复清单](docs/BACKUP_AND_RECOVERY.md)备份每日精选、实时修订、私有报告、配图、数据库和媒体，在隔离环境核对正文与双语 RSS。管理员 JSON 导出不能替代完整备份。
 
 ## 质量检查
 
