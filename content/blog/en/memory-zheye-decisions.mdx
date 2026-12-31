@@ -1,0 +1,111 @@
+---
+title: "A one-time PDF export, traced from Zheye to Memory Decisions"
+date: "2026-12-31"
+summary: "One review note requires sign-in for PDF exports. Another records a successful download without it. Follow four pages from Zheye into Decisions in Memory v0.2.0 and check which rule applies to the next customer."
+tags: ["Memory", "Zheye", "Decisions", "Product development"]
+draft: false
+cover: "/blog-images/memory-zheye-decisions-en.jpg"
+---
+
+“You said we had to sign in to export the proof. Look at this screenshot. Someone downloaded the PDF without signing in.”
+
+I’d ask my colleague for a slightly taller screenshot. I want the line just above the one that says the download worked.
+
+In [the first post](/en/blog/memory-preview-policy), we worked through a fictional design review. The team agreed that anyone with a shared link could preview a proof. Saving a PDF still required sign-in. Now we have one more entry in the project notebook.
+
+> On June 15, the Proof Review team ran a PDF export drill in the test environment. Only link PROOF-17 was approved for a single PDF export without sign-in. The approval expired as soon as the file was downloaded.
+
+My colleague is right. The download worked. And the very fact that it worked tells us why we can’t promise a repeat, even to someone holding the same link.
+
+That’s the question I wanted to try when I added **Decisions** to [Memory](https://memory.zmzai.cloud/en). I can keep meeting notes in [Zheye](https://zheye.zmzai.cloud/en/), select the pages worth syncing, then review individual claims in Memory. A few weeks later, someone answering a customer can look up the rule and open the note that explains the apparent contradiction.
+
+## What changes when you confirm an exception?
+
+Open the [Proof Review demo](https://memory.zmzai.cloud/site/en/#example) and choose **What about PDF export?** Before opening the last note, count the citations in the answer.
+
+Choose **Review an export exception**. Check the link ID, the test environment, the single use and the fact that the permission expired. Then choose **Confirm**.
+
+Citation 2 is still there. It leads to the June 11 decision on PDF exports. A second citation, number 4, now explains the successful download. **You can account for the exception and still tell the next customer to sign in.**
+
+Choose **Reset demo** and try **Reject**. You can still read the fourth note, but the exception no longer appears in the results. The next person who gets that screenshot will have to go hunting through the notes again. That’s why I’d keep a record of the expired permission.
+
+The public demo uses four fictional notes and preset answers. It runs in the browser without a login. To see how the sources get there, let’s try the same exercise in a workspace.
+
+## Give each meeting its own page in Zheye
+
+Download `memory-v0.2.0.zip` from the [Memory v0.2.0 release](https://github.com/zmzai-cloud/memory/releases/tag/v0.2.0). Unzip it and find the four Markdown files in [examples/en](https://github.com/zmzai-cloud/memory/tree/v0.2.0/examples/en). You can also follow the links below and paste the text of each note into its own page.
+
+| Note | One detail to check |
+| --- | --- |
+| [June 3 draft](https://github.com/zmzai-cloud/memory/blob/v0.2.0/examples/en/06-03-review.md) | Which actions originally required sign-in? |
+| [June 11 revision](https://github.com/zmzai-cloud/memory/blob/v0.2.0/examples/en/06-11-review.md) | Which requirement did the team drop for reviewers who just wanted to read the proof? |
+| [June 14 acceptance test](https://github.com/zmzai-cloud/memory/blob/v0.2.0/examples/en/06-14-acceptance.md) | Where did the Export PDF button take the tester? Which environment were they using? |
+| [June 15 export drill](https://github.com/zmzai-cloud/memory/blob/v0.2.0/examples/en/06-15-exception.md) | Would the permission cover another link or a second download? |
+
+Pick a space you own in Zheye. Click its name in the sidebar and choose the option to import files as pages (导入文件为页面…). Select all four files at once. You should see four separate pages in the sidebar.
+
+It’s tempting to edit the June 3 page after the June 11 meeting. Then someone asks, “When did we drop the sign-in requirement for previews?” I’d like to be able to open the first draft and see what else we agreed to that day.
+
+Memory checks the latest synced version of each source. When you edit the text in Zheye and sync it again, facts tied to the earlier version disappear from search. Extracting new proposals replaces that page’s previous records and starts a fresh review. I’d correct a typo on the original page and give a new decision a page of its own.
+
+## From four synced pages to the first proposal
+
+If you use the hosted service, sign in to Zheye and Memory with the same ZMZAI account. If you run your own instance, follow the [Zheye connection guide](https://memory.zmzai.cloud/site/en/docs/self-host/#zheye). Create a personal access token on that instance and connect Zheye using `TOME_MEMORY_URL` and `TOME_PAT`. Enable original text storage in Hindsight before syncing. Your self-hosted account is separate from your cloud account.
+
+In Zheye, click the space name again and choose **Manage sync**. Each Zheye space maps to a source bank in Memory. Check the four pages and sync the selection. Some versions label the button **同步所选页面**. Sync sends the space name and each selected page’s relative path, title and Markdown text. Before trying this with customer material, check who can read the source space and which model providers the server uses.
+
+A processing status means the server has received the page. Wait for all four to show **Completed** (已完成), then switch to Memory.
+
+1. Choose **New bank** (新建记忆库), select the **Decisions** template and name the bank *Proof Review*. You can also open **Decisions** (决策库) in the sidebar of an existing bank.
+2. Choose **Extract from Zheye**. Under **Source space**, pick the space you just synced. Under **Select a page**, choose the June 3 draft. Check the date and text in the preview.
+3. Choose **Extract facts**. Look at **Confirmed** first. In a fresh bank you should get no results. Switch to **Review** to see the proposals.
+
+Zheye can sync all four pages together. In Decisions you choose one page at a time. That gives you a useful choice if the same space holds a page called “Ideas for next week.” You can sync it for your own reference and wait for the meeting notes before deciding what to put up for review.
+
+If the picker is empty, check the Memory instance, ownership of the source space and the sync status. You can select the synced page directly. There’s no need to make a separate copy in the target document library.
+
+## Six proposals and one decision to replace
+
+In our isolated test, we synced the English and Chinese sets separately using the Zheye client. The first two notes yielded two proposals each. The last two yielded one each. In both runs, a search before human review returned zero records. Other notes or model settings can produce a different split.
+
+**June 3. Confirm two decisions.** One covers previews, the other PDF exports. Both require sign-in. Check the project, date and scope against the quotation and confirm each proposal separately. The distinction earns its keep at the next meeting.
+
+**June 11. Replace only the preview rule.** Find these two sentences in the second note.
+
+> Anyone with the link can preview the proof without signing in. Exporting a PDF still requires sign-in.
+
+For the preview proposal, open **Which decision does this replace?** and choose the June 3 preview rule. For the PDF proposal, leave **Keep existing decisions** selected and confirm it separately.
+
+Search for “preview.” The original rule should say **Superseded**. Follow **New decision** to the revision, open the source file and read the sentence just before the change. Asking invited reviewers to register was interrupting the review.
+
+**June 14. Record the environment.** Choose **Acceptance test** and **Test**. The tester could preview the proof immediately. Export PDF opened the sign-in page. If someone wants to put June 14 in a launch announcement, we still need the production release record.
+
+**June 15. Keep the expired permission on file.** Choose **Exception** and **Test**. Limit the scope to one PDF export without sign-in for link `PROOF-17`. The note says the file was downloaded, so make sure **Expired** is checked before confirming. That checkbox records the reviewer’s judgment. Memory has no control over download permissions in the proofing tool.
+
+To review proposals, sign in to the web app as a bank owner or administrator with access to the source. The sync token can’t approve or reject proposals. In a real bank, take a second look before rejecting a proposal. Extracting the same revision again preserves the rejection.
+
+## Could a colleague find the answer tomorrow?
+
+Under **Confirmed**, search for `PROOF-17`. Click the filename to open the synced original in Memory. Did the permission expire on a particular date or because the file was downloaded? Here it was the download itself.
+
+Now take the link ID out of the question. Try the words a customer might use.
+
+| Search in Decisions | Records to open | What I’d be comfortable saying |
+| --- | --- | --- |
+| Do previews still require sign-in? | June 11 and the superseded June 3 rule | Under the approved design, anyone with the link can preview the proof. |
+| Can a customer download the PDF today without signing in? | June 11 export rule and June 15 drill | Export requires sign-in. The test permission was used up. |
+| When was the production launch? | June 14 test environment | We have a test date. The production date is still unknown. |
+
+I wrote the last column as an answer key. Decisions returns reviewed records with their status and sources. Stay in that view for this exercise. The general Q&A feature from the first post searches a different set of material.
+
+One thing can look like a failed sync. You find the June 15 record, but your colleague searches for the same ID and gets nothing. Check whether they have access to both the decision bank and the source space. Sharing the bank alone won’t grant access to the original. If your project notes sit alongside private drafts, give the team’s review notes a space of their own.
+
+## The reply I’d send
+
+> You’re right about the download. On June 15 the team approved one export for test link PROOF-17. That permission expired when the download finished.
+
+> For the customer, I’d stick to the June 11 decision. Anyone with the link can preview the proof. Exporting a PDF still requires sign-in. Before we add “starting today,” can we get the production release record?
+
+Try the same exercise with two pages from your own Zheye notebook. Pick one that states the usual rule and one that explains why someone made an exception. Once you’ve reviewed both, ask “Could we do that again for a different customer?” Open the source and see whether anyone wrote down who could use the exception and how many times.
+
+[Try Proof Review](https://memory.zmzai.cloud/site/en/#example) · [Decisions guide](https://memory.zmzai.cloud/site/en/docs/decisions/) · [Source on GitHub](https://github.com/zmzai-cloud/memory)

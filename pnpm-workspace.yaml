@@ -9,4 +9,4 @@ settings:
 overrides:
   postcss: 8.5.35
   sharp: 0.35.6
-  "@zmzai/db@0.1.1>mongoose": 9.13.4
+  "@zmzai/db@0.1.1>mongoose": 9.13.5
