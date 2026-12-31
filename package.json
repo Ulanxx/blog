@@ -30,7 +30,7 @@
     "bcryptjs": "3.0.3",
     "gray-matter": "^4.0.3",
     "mermaid": "12.4.1",
-    "mongoose": "9.13.4",
+    "mongoose": "9.13.5",
     "next": "15.5.29",
     "nodemailer": "10.6.7",
     "qrcode.react": "4.2.0",
