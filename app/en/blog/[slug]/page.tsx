@@ -41,6 +41,7 @@ export default async function EnglishPostPage({ params }: Props) {
   const { slug } = await params;
   const post = await getEnglishPost(slug);
   if (!post) notFound();
+  const body = <MarkdownBody>{post.markdown}</MarkdownBody>;
   return <>
     <Masthead brand={getSiteConfig().name} alternateHref={postLanguages(slug)["zh-CN"]} />
     <main className="page-shell reading">
@@ -53,7 +54,7 @@ export default async function EnglishPostPage({ params }: Props) {
             className="article-cover" style={post.cover ? { aspectRatio: "1200 / 630" } : undefined} alt="" priority unoptimized />
           <p className="standfirst">{post.summary}</p>
           <div className="prose">
-            <Suspense><MarkdownBody>{post.markdown}</MarkdownBody></Suspense>
+            <Suspense fallback={<noscript>{body}</noscript>}>{body}</Suspense>
           </div>
         </article>
       </div>

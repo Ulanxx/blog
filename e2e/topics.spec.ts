@@ -171,3 +171,18 @@ test("Memory 发布文章在中英文博客之间双向切换", async ({ page, r
   expect(await (await request.get("/en/feed.xml")).text()).toContain("/en" + path);
   expect((await request.get("/en/blog/missing-translation")).status()).toBe(404);
 });
+
+test.describe("Memory 英文文章的首屏正文", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("关闭脚本也可以阅读评审记录和打开来源", async ({ page }) => {
+    for (const slug of ["memory-preview-policy", "memory-zheye-decisions"]) {
+      await page.goto("/en/blog/" + slug);
+      const body = page.locator("article .prose");
+      await expect(body.locator("h2").first()).toBeVisible();
+      await expect(body.locator("h2").last()).toBeVisible();
+      await expect(body.locator("table").first()).toBeVisible();
+      await expect(body.getByRole("link").last()).toBeVisible();
+    }
+  });
+});
